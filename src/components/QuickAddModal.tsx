@@ -2420,9 +2420,12 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                       onPress={() => setShowItemsBreakdown(!showItemsBreakdown)}
                     >
                       <Ionicons name="receipt-outline" size={15} color="#000000" />
-                      <Text style={styles.receiptItemsTitle} numberOfLines={1}>
-                        Món & Phí ({receiptItems.length} món
-                        {receiptAdjustments.length > 0 ? `, ${receiptAdjustments.length} phí/voucher` : ''})
+                      <Text
+                        style={styles.receiptItemsTitle}
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                      >
+                        Món & Phí
                       </Text>
                       <Ionicons
                         name={showItemsBreakdown ? 'chevron-up' : 'chevron-down'}
@@ -2431,7 +2434,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                       />
                     </Pressable>
                     <View style={styles.receiptItemsHeaderRight}>
-                      <Text style={styles.receiptItemsSumText}>
+                      <Text style={styles.receiptItemsSumText} numberOfLines={1}>
                         {receiptItems.length > 0
                           ? formatVND(billExpectedTotal)
                           : `${netAdjustments > 0 ? '+' : ''}${formatVND(netAdjustments)}`}
@@ -4369,6 +4372,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
     backgroundColor: '#FAF8F5',
@@ -4378,18 +4382,21 @@ const styles = StyleSheet.create({
   receiptItemsHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     flex: 1,
+    minWidth: 0,
   },
   receiptItemsTitle: {
     fontSize: 12,
     fontWeight: '900',
     color: '#000000',
+    flexShrink: 1,
   },
   receiptItemsHeaderRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flexShrink: 0,
   },
   receiptItemsSumText: {
     fontSize: 12,

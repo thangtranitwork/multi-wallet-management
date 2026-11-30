@@ -781,13 +781,16 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
               <View style={styles.receiptItemsBox}>
                 <View style={styles.receiptItemsHeader}>
                   <Pressable
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flex: 1, minWidth: 0 }}
                     onPress={() => setShowItems(!showItems)}
                   >
                     <Ionicons name="receipt-outline" size={13} color="#000000" />
-                    <Text style={styles.receiptItemsHeaderTitle}>
-                      Chi tiết hóa đơn ({itemsToUse.length || 0} món
-                      {adjustments.length > 0 ? `, ${adjustments.length} phí/voucher` : ''})
+                    <Text
+                      style={styles.receiptItemsHeaderTitle}
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                    >
+                      Chi tiết hóa đơn
                     </Text>
                     <Ionicons
                       name={showItems ? 'chevron-up' : 'chevron-down'}
@@ -1694,6 +1697,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
     backgroundColor: '#F1F5F9',
@@ -1702,6 +1706,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     color: '#000000',
+    flexShrink: 1,
   },
   receiptItemsList: {
     paddingHorizontal: 10,

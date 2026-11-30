@@ -718,7 +718,7 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
       return (
         <View style={[styles.dateBadge, { backgroundColor: '#F3E8FF', borderColor: '#7E22CE' }]}>
           <Ionicons name="time-outline" size={12} color="#7E22CE" />
-          <Text style={[styles.dateBadgeText, { color: '#7E22CE' }]}>Kỳ sau ({dayjs(targetDate).format('MM/YYYY')})</Text>
+          <Text style={[styles.dateBadgeText, { color: '#7E22CE' }]}>Tháng {dayjs(targetDate).format('MM/YYYY')}</Text>
         </View>
       );
     }
@@ -1226,15 +1226,17 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
                               </>
                             ) : null}
                           </View>
-                          {item.planned_type === 'credit_payment' && (
+                          {(item.planned_type === 'credit_payment' || !!item.parent_tx_id) && (
                             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
-                              <View style={[styles.dateBadge, { backgroundColor: '#FEF9C3', borderColor: '#000000', borderWidth: 1, paddingVertical: 1, paddingHorizontal: 6 }]}>
-                                <Ionicons name="card" size={10} color="#000000" />
-                                <Text style={[styles.dateBadgeText, { color: '#000000', fontSize: 10, fontWeight: '800' }]}>
-                                  Trả nợ thẻ {item.to_wallet_name ? `• ${item.to_wallet_name}` : ''}
-                                </Text>
-                              </View>
-                              {item.installment_current && item.installment_total ? (
+                              {item.planned_type === 'credit_payment' && (
+                                <View style={[styles.dateBadge, { backgroundColor: '#FEF9C3', borderColor: '#000000', borderWidth: 1, paddingVertical: 1, paddingHorizontal: 6 }]}>
+                                  <Ionicons name="card" size={10} color="#000000" />
+                                  <Text style={[styles.dateBadgeText, { color: '#000000', fontSize: 10, fontWeight: '800' }]}>
+                                    Trả nợ thẻ {item.to_wallet_name ? `• ${item.to_wallet_name}` : ''}
+                                  </Text>
+                                </View>
+                              )}
+                              {item.planned_type === 'credit_payment' && item.installment_current && item.installment_total ? (
                                 <View style={[styles.dateBadge, { backgroundColor: '#F3E8FF', borderColor: '#A855F7', borderWidth: 1, paddingVertical: 1, paddingHorizontal: 6 }]}>
                                   <Text style={[styles.dateBadgeText, { color: '#7E22CE', fontSize: 10, fontWeight: '800' }]}>
                                     Kỳ {item.installment_current}/{item.installment_total}
@@ -1287,16 +1289,6 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
 
                       {!isSelectMode && (
                         <View style={styles.itemActionsGroup}>
-                          {!!item.parent_tx_id && (
-                            <Pressable
-                              style={[styles.iconActionBtn, { backgroundColor: '#EFF6FF', borderColor: '#3B82F6' }]}
-                              onPress={() => handleViewParentTransaction(item.parent_tx_id!)}
-                              hitSlop={6}
-                            >
-                              <Ionicons name="receipt-outline" size={15} color="#1D4ED8" />
-                            </Pressable>
-                          )}
-
                           {isPending && (
                             <Pressable
                               style={styles.executeBtnShadow}
@@ -2438,22 +2430,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   itemFooterRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
+    flexDirection: 'column',
+    gap: 10,
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1.5,
     borderTopColor: '#F3F4F6',
   },
   itemDateGroup: {
-    flexDirection: 'column',
-    gap: 4,
-    flex: 1,
-    marginRight: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 6,
   },
   itemDateLabel: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '700',
     color: '#6B7280',
   },
@@ -2474,6 +2466,7 @@ const styles = StyleSheet.create({
   itemActionsGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: 8,
   },
   executeBtnShadow: {
