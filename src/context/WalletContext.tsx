@@ -684,16 +684,19 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
     await queries.createCategory(db, newCat);
     await refreshData();
+    triggerAutoBackup();
   };
 
   const editCategory = async (category: Partial<Category> & { id: string }) => {
     await queries.updateCategory(db, category);
     await refreshData();
+    triggerAutoBackup();
   };
 
   const removeCategory = async (id: string) => {
     await queries.deleteCategory(db, id);
     await refreshData();
+    triggerAutoBackup();
   };
 
   const addPlannedExpense = async (
@@ -706,6 +709,7 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ...planned,
       });
       await refreshData();
+      triggerAutoBackup();
     } catch (err) {
       logger.captureError('ADD_PLANNED_EXPENSE_FAILED', err, { planned });
       throw err;
@@ -718,6 +722,7 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       await queries.updatePlannedExpense(db, planned);
       await refreshData();
+      triggerAutoBackup();
     } catch (err) {
       logger.captureError('EDIT_PLANNED_EXPENSE_FAILED', err, { planned });
       throw err;
@@ -753,6 +758,7 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       await queries.deletePlannedExpense(db, id);
       await refreshData();
+      triggerAutoBackup();
     } catch (err) {
       logger.captureError('REMOVE_PLANNED_EXPENSE_FAILED', err, { id });
       throw err;

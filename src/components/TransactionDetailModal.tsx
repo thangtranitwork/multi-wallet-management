@@ -174,23 +174,43 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
       setIsScanningReceipt(true);
       const res = await analyzeReceiptImages(db, imageUris, categories, wallets);
 
-      if (res.items && res.items.length > 0) {
-        await updateTransactionItems(transaction.id, JSON.stringify({ items: res.items }));
+      const hasScannedItems = Boolean(res.items && res.items.length > 0);
+      const hasScannedAdj = Boolean(res.adjustments && res.adjustments.length > 0);
+
+      if (hasScannedItems || hasScannedAdj) {
+        const scannedItems = res.items || [];
+        const scannedAdjustments = res.adjustments || [];
+        const payload = {
+          items: scannedItems,
+          adjustments: scannedAdjustments,
+          members: parsedBill?.members || res.members || [],
+          includeMeInSplit: parsedBill?.includeMeInSplit,
+        };
+        await updateTransactionItems(transaction.id, JSON.stringify(payload));
         hapticSuccess();
 
-        const calculatedSum = res.items_sum || res.items.reduce((s, it) => s + ((it.price || 0) * (it.quantity || 1)), 0);
+        const rawItemsSum =
+          res.items_sum ||
+          scannedItems.reduce((s, it) => s + ((it.price || 0) * (it.quantity || 1)), 0);
+        const netScannedAdj = scannedAdjustments.reduce(
+          (sum, adj) => sum + (adj.type === 'fee' ? (adj.amount || 0) : -(adj.amount || 0)),
+          0
+        );
+        const calculatedSum = hasScannedItems
+          ? Math.max(0, rawItemsSum + netScannedAdj)
+          : Math.max(0, transaction.amount + netScannedAdj);
         const splitMatch = transaction.note?.match(/\[(?:Trả hộ 100% - )?Đã tách cho ([^\]]+)\]/i);
 
         if (calculatedSum > 0 && Math.abs(calculatedSum - transaction.amount) > 100) {
           if (splitMatch) {
             showAlert(
               'Bóc tách thành công',
-              `Gemini AI đã bóc tách ${res.items.length} món vào hóa đơn (tổng bill: ${formatVND(calculatedSum)}).\n\nVì giao dịch này đã tách tiền cho ${splitMatch[1]}, số tiền chi tiêu của bạn (${formatVND(transaction.amount)}) được giữ nguyên!`
+              `Gemini AI đã bóc tách ${scannedItems.length} món${scannedAdjustments.length > 0 ? ` và ${scannedAdjustments.length} phí/voucher` : ''} vào hóa đơn (tổng bill: ${formatVND(calculatedSum)}).\n\nVì giao dịch này đã tách tiền cho ${splitMatch[1]}, số tiền chi tiêu của bạn (${formatVND(transaction.amount)}) được giữ nguyên!`
             );
           } else {
             showConfirm(
-              `Đã bóc tách ${res.items.length} món`,
-              `Gemini AI nhận diện được ${res.items.length} món với tổng tiền là ${formatVND(calculatedSum)}, khác với số tiền giao dịch hiện tại (${formatVND(transaction.amount)}).\n\nBạn có muốn cập nhật số tiền giao dịch thành ${formatVND(calculatedSum)} không?`,
+              `Đã bóc tách ${scannedItems.length} món`,
+              `Gemini AI nhận diện được ${scannedItems.length} món${scannedAdjustments.length > 0 ? ` và ${scannedAdjustments.length} phí/voucher` : ''} với tổng tiền là ${formatVND(calculatedSum)}, khác với số tiền giao dịch hiện tại (${formatVND(transaction.amount)}).\n\nBạn có muốn cập nhật số tiền giao dịch thành ${formatVND(calculatedSum)} không?`,
               async () => {
                 await updateTransactionDetails(transaction.id, { amount: calculatedSum });
                 hapticSuccess();
@@ -200,7 +220,7 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
         } else {
           showAlert(
             'Bóc tách thành công',
-            `Gemini AI đã bóc tách thành công ${res.items.length} món vào giao dịch!`
+            `Gemini AI đã bóc tách thành công ${scannedItems.length} món${scannedAdjustments.length > 0 ? ` và ${scannedAdjustments.length} phí/voucher` : ''} vào giao dịch!`
           );
         }
       } else {
@@ -379,18 +399,28 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
 
   if (!transaction) return null;
 
+  const isAdjustment = transaction.type === 'adjustment';
+  const adjDelta =
+    isAdjustment && typeof transaction.balance_delta === 'number' && !isNaN(transaction.balance_delta)
+      ? transaction.balance_delta
+      : null;
+  const isLegacyAdjustment = isAdjustment && (adjDelta === null || adjDelta === 0);
+
   const isIncome =
     transaction.type === 'income' ||
     transaction.type === 'debt_collect' ||
-    transaction.type === 'debt_borrow';
+    transaction.type === 'debt_borrow' ||
+    (adjDelta !== null && adjDelta > 0);
 
   const isExpense =
     transaction.type === 'expense' ||
     transaction.type === 'debt_lend' ||
-    transaction.type === 'debt_repay';
+    transaction.type === 'debt_repay' ||
+    (adjDelta !== null && adjDelta < 0);
 
   const isTransfer = transaction.type === 'transfer';
   const isDebt = transaction.type.startsWith('debt_');
+  const canChangeWallet = !isLegacyAdjustment;
 
   // Category change is eligible for expense & income transactions
   const canChangeCategory = transaction.type === 'expense' || transaction.type === 'income';
@@ -445,6 +475,26 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
     typeBadgeBg = '#FCE7F3';
     typeColor = '#9D174D';
     typeIcon = 'refresh-circle';
+  } else if (transaction.type === 'adjustment') {
+    typeLabel =
+      adjDelta !== null && adjDelta > 0
+        ? 'Cân đối số dư (Tăng)'
+        : adjDelta !== null && adjDelta < 0
+        ? 'Cân đối số dư (Giảm)'
+        : 'Cân đối số dư';
+    typeBadgeBg =
+      adjDelta !== null && adjDelta > 0
+        ? '#DCFCE7'
+        : adjDelta !== null && adjDelta < 0
+        ? '#FFE4E6'
+        : '#F3F4F6';
+    typeColor =
+      adjDelta !== null && adjDelta > 0
+        ? '#15803D'
+        : adjDelta !== null && adjDelta < 0
+        ? '#E11D48'
+        : '#4B5563';
+    typeIcon = 'sync-outline';
   }
 
   // --- Category Change ---
@@ -756,22 +806,24 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
                     {isTransfer ? 'Ví chuyển & nhận' : 'Nguồn tiền'}
                   </Text>
                 </View>
-                <Pressable
-                  style={styles.actionToggleBtn}
-                  onPress={() => {
-                    hapticLight();
-                    setIsChangingWallet(!isChangingWallet);
-                  }}
-                >
-                  <Ionicons
-                    name={isChangingWallet ? 'chevron-up' : 'create-outline'}
-                    size={15}
-                    color="#000000"
-                  />
-                  <Text style={styles.actionToggleText}>
-                    {isChangingWallet ? 'Thu gọn' : 'Đổi ví'}
-                  </Text>
-                </Pressable>
+                {canChangeWallet && (
+                  <Pressable
+                    style={styles.actionToggleBtn}
+                    onPress={() => {
+                      hapticLight();
+                      setIsChangingWallet(!isChangingWallet);
+                    }}
+                  >
+                    <Ionicons
+                      name={isChangingWallet ? 'chevron-up' : 'create-outline'}
+                      size={15}
+                      color="#000000"
+                    />
+                    <Text style={styles.actionToggleText}>
+                      {isChangingWallet ? 'Thu gọn' : 'Đổi ví'}
+                    </Text>
+                  </Pressable>
+                )}
               </View>
 
               {/* Current Wallet Info */}

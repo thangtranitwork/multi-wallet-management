@@ -223,8 +223,8 @@ export async function importAllData(
         await db.runAsync(
           `INSERT OR REPLACE INTO debts (
              id, type, person_name, person_phone, initial_amount, remaining_amount, 
-             wallet_id, due_date, status, note, created_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             wallet_id, due_date, status, note, items, created_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             d.id,
             d.type,
@@ -236,6 +236,7 @@ export async function importAllData(
             d.due_date ?? null,
             d.status || 'active',
             d.note ?? null,
+            d.items ?? null,
             d.created_at || new Date().toISOString(),
           ]
         );
@@ -250,15 +251,21 @@ export async function importAllData(
           serializedUris = (t.image_uris as string).trim();
         }
 
+        const balanceDelta =
+          t.balance_delta !== undefined && t.balance_delta !== null && !isNaN(Number(t.balance_delta))
+            ? Math.round(Number(t.balance_delta))
+            : null;
+
         await db.runAsync(
           `INSERT OR REPLACE INTO transactions (
-             id, type, amount, wallet_id, to_wallet_id, category_id, debt_id, 
+             id, type, amount, balance_delta, wallet_id, to_wallet_id, category_id, debt_id, 
              note, transacted_at, created_at, is_amortized, image_uris, items
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             t.id,
             t.type,
             Math.round(t.amount || 0),
+            balanceDelta,
             t.wallet_id,
             t.to_wallet_id ?? null,
             t.category_id ?? null,

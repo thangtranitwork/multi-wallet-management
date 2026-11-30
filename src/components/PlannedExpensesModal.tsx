@@ -471,21 +471,17 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
         return;
       }
 
-      await db.withTransactionAsync(async () => {
-        for (const item of selectedPendingItems) {
-          const targetWalletId =
-            batchExecuteWalletId === 'auto'
-              ? (item.wallet_id || defaultWalletId)
-              : batchExecuteWalletId;
+      const batchItems: queries.ExecutePlannedExpenseParams[] = selectedPendingItems.map(item => ({
+        id: item.id,
+        walletId:
+          batchExecuteWalletId === 'auto'
+            ? (item.wallet_id || defaultWalletId)
+            : batchExecuteWalletId,
+        actualAmount: item.amount,
+        note: batchExecuteNote.trim() || undefined,
+      }));
 
-          await queries.executePlannedExpense(db, {
-            id: item.id,
-            walletId: targetWalletId,
-            actualAmount: item.amount,
-            note: batchExecuteNote.trim() || undefined,
-          });
-        }
-      });
+      await queries.executePlannedExpensesBatch(db, batchItems);
 
       await refreshData();
       setBatchExecuteModalVisible(false);

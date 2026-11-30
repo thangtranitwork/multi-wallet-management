@@ -269,7 +269,7 @@ export const EditBillItemsModal: React.FC<EditBillItemsModalProps> = ({
             </View>
           </View>
 
-          {targetAmount !== undefined && targetAmount !== null && (
+          {targetAmount !== undefined && targetAmount !== null && items.length > 0 && (
             <View style={styles.targetDiffBox}>
               {Math.abs(diffWithTarget) <= 100 ? (
                 <View style={[styles.diffBadge, styles.diffBadgeMatch]}>
@@ -290,6 +290,16 @@ export const EditBillItemsModal: React.FC<EditBillItemsModalProps> = ({
                   </Text>
                 </View>
               )}
+            </View>
+          )}
+          {targetAmount !== undefined && targetAmount !== null && targetAmount > 0 && items.length === 0 && adjustments.length > 0 && (
+            <View style={styles.targetDiffBox}>
+              <View style={[styles.diffBadge, styles.diffBadgeMatch]}>
+                <Ionicons name="information-circle-outline" size={14} color="#15803D" />
+                <Text style={styles.diffBadgeTextMatch} numberOfLines={2}>
+                  Phí/Voucher ({netAdjustments > 0 ? '+' : ''}{formatVND(netAdjustments)}) sẽ tự động cộng/trừ vào số tiền giao dịch.
+                </Text>
+              </View>
             </View>
           )}
         </View>

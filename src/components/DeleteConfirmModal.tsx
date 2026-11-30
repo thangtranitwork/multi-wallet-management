@@ -30,28 +30,52 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   onRecreate,
 }) => {
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (visible) {
+      setDeleteError(null);
+    }
+  }, [visible, transaction?.id]);
 
   if (!transaction) return null;
+
+  const isAdjustment = transaction.type === 'adjustment';
+  const adjDelta =
+    isAdjustment && typeof transaction.balance_delta === 'number' && !isNaN(transaction.balance_delta)
+      ? transaction.balance_delta
+      : null;
+  const isLegacyAdjustment = isAdjustment && (adjDelta === null || adjDelta === 0);
 
   const isIncome =
     transaction.type === 'income' ||
     transaction.type === 'debt_collect' ||
-    transaction.type === 'debt_borrow';
+    transaction.type === 'debt_borrow' ||
+    (adjDelta !== null && adjDelta > 0);
   const isExpense =
     transaction.type === 'expense' ||
     transaction.type === 'debt_lend' ||
-    transaction.type === 'debt_repay';
+    transaction.type === 'debt_repay' ||
+    (adjDelta !== null && adjDelta < 0);
+
+  const canRecreate =
+    Boolean(onRecreate) &&
+    (transaction.type === 'expense' ||
+      transaction.type === 'income' ||
+      transaction.type === 'transfer');
 
   const handleDelete = async () => {
     if (isDeleting) return;
     setIsDeleting(true);
+    setDeleteError(null);
     hapticLight();
     try {
       await onConfirmDelete(transaction);
       hapticSuccess();
       onClose();
-    } catch (err) {
+    } catch (err: any) {
       hapticError();
+      setDeleteError(err?.message || 'Không thể xóa giao dịch này');
     } finally {
       setIsDeleting(false);
     }
@@ -60,6 +84,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   const handleRecreate = async () => {
     if (isDeleting) return;
     setIsDeleting(true);
+    setDeleteError(null);
     hapticLight();
     try {
       await onConfirmDelete(transaction);
@@ -68,8 +93,9 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
       if (onRecreate) {
         onRecreate(transaction);
       }
-    } catch (err) {
+    } catch (err: any) {
       hapticError();
+      setDeleteError(err?.message || 'Không thể xóa giao dịch này');
     } finally {
       setIsDeleting(false);
     }
@@ -91,7 +117,11 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
 
           <Text style={styles.confirmTitle}>Xác nhận xóa giao dịch</Text>
           <Text style={styles.confirmDesc}>
-            Số dư ví sẽ được tự động hoàn tác. Bạn có thể chọn xóa vĩnh viễn hoặc chuyển sang bộ tạo để điền lại nhanh.
+            {isLegacyAdjustment
+              ? 'Lệnh cân đối cũ này không lưu chiều tăng/giảm nên khi xóa sẽ KHÔNG tự động hoàn tác số dư ví. Nếu cần chỉnh lại số dư, hãy dùng tính năng Cân đối số dư sau khi xóa.'
+              : transaction.type.startsWith('debt_')
+              ? 'Số dư ví và khoản nợ liên quan trong Sổ Nợ sẽ được tự động cập nhật hoàn tác.'
+              : 'Số dư ví sẽ được tự động hoàn tác. Bạn có thể chọn xóa vĩnh viễn hoặc chuyển sang bộ tạo để điền lại nhanh.'}
           </Text>
 
           {/* Transaction Preview Card */}
@@ -130,6 +160,14 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
             )}
           </View>
 
+          {/* Error Banner */}
+          {deleteError && (
+            <View style={styles.errorBanner}>
+              <Ionicons name="alert-circle" size={16} color="#B91C1C" />
+              <Text style={styles.errorBannerText}>{deleteError}</Text>
+            </View>
+          )}
+
           {/* Action Buttons Group */}
           <View style={styles.confirmActionsGroup}>
             {/* Primary Delete Button */}
@@ -149,7 +187,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
             </Pressable>
 
             {/* Recreate & Quick Fill Button */}
-            {onRecreate && (
+            {canRecreate && (
               <Pressable
                 style={[styles.confirmRecreateBtn, isDeleting && { opacity: 0.7 }]}
                 onPress={handleRecreate}
@@ -335,5 +373,25 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
     color: '#4B5563',
+  },
+  errorBanner: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1.5,
+    borderColor: '#DC2626',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 14,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B91C1C',
+    lineHeight: 16,
   },
 });

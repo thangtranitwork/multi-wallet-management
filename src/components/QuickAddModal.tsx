@@ -19,8 +19,9 @@ import { useWallet } from '../context/WalletContext';
 import { useSecurity } from '../context/SecurityContext';
 import { useCopilot } from '../context/CopilotContext';
 import { NeoDropdown } from './NeoDropdown';
+import { EditBillItemsModal } from './EditBillItemsModal';
 import { THEME, formatVND } from '../constants';
-import { Wallet, ReceiptScanResult, ReceiptItem } from '../types';
+import { Wallet, ReceiptScanResult, ReceiptItem, BillAdjustment } from '../types';
 import { hapticLight, hapticMedium, hapticSuccess, hapticError } from '../utils/haptics';
 import { predictCategory, PredictionResult } from '../services/predictionService';
 import {
@@ -105,8 +106,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const isSavingRef = useRef(false);
   const scanRequestIdRef = useRef<number>(0);
 
-  // Editable receipt items states
+  // Editable receipt items & adjustments states
   const [receiptItems, setReceiptItems] = useState<ReceiptItem[]>([]);
+  const [receiptAdjustments, setReceiptAdjustments] = useState<BillAdjustment[]>([]);
+  const [editBillModalVisible, setEditBillModalVisible] = useState<boolean>(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editItemName, setEditItemName] = useState<string>('');
   const [editItemPrice, setEditItemPrice] = useState<string>('');
@@ -124,6 +127,20 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       return acc + (q * p);
     }, 0);
   }, [receiptItems]);
+
+  const netAdjustments = useMemo(() => {
+    return receiptAdjustments.reduce(
+      (sum, adj) => sum + (adj.type === 'fee' ? (adj.amount || 0) : -(adj.amount || 0)),
+      0
+    );
+  }, [receiptAdjustments]);
+
+  const billExpectedTotal = useMemo(() => {
+    if (receiptItems.length > 0) {
+      return Math.max(0, itemsSum + netAdjustments);
+    }
+    return 0;
+  }, [receiptItems.length, itemsSum, netAdjustments]);
 
   const handleAddItem = () => {
     const name = newItemName.trim();
@@ -193,8 +210,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
 
   const handleSyncAmountFromItems = () => {
     hapticSuccess();
-    if (itemsSum > 0) {
-      setAmountStr(itemsSum.toString());
+    const target = receiptItems.length > 0 ? billExpectedTotal : itemsSum;
+    if (target > 0) {
+      setAmountStr(target.toString());
     }
   };
 
@@ -220,6 +238,10 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       setScanResult(res);
       if (res.items && res.items.length > 0) {
         setReceiptItems(res.items);
+        setShowItemsBreakdown(true);
+      }
+      if (res.adjustments && res.adjustments.length > 0) {
+        setReceiptAdjustments(res.adjustments);
         setShowItemsBreakdown(true);
       }
 
@@ -404,6 +426,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         setReceiptImages([initialReceiptImageUri]);
         setScanResult(null);
         setReceiptItems([]);
+        setReceiptAdjustments([]);
+        setEditBillModalVisible(false);
         setEditingIndex(null);
         setShowAddItemBox(false);
         setNewItemName('');
@@ -416,6 +440,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         setReceiptImages([]);
         setScanResult(null);
         setReceiptItems([]);
+        setReceiptAdjustments([]);
+        setEditBillModalVisible(false);
         setEditingIndex(null);
         setShowAddItemBox(false);
         setNewItemName('');
@@ -888,10 +914,13 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         }
       }
 
-      // Chuẩn bị items nếu quét hóa đơn thành công hoặc người dùng tự nhập
+      // Chuẩn bị items & adjustments nếu quét hóa đơn thành công hoặc người dùng tự nhập
+      const itemPayload: { items?: ReceiptItem[]; adjustments?: BillAdjustment[] } = {};
+      if (receiptItems.length > 0) itemPayload.items = receiptItems;
+      if (receiptAdjustments.length > 0) itemPayload.adjustments = receiptAdjustments;
       const itemsJson =
-        receiptItems.length > 0
-          ? JSON.stringify({ items: receiptItems })
+        Object.keys(itemPayload).length > 0
+          ? JSON.stringify(itemPayload)
           : null;
 
       // Xử lý riêng cho chi tiêu thẻ tín dụng có hẹn ngày thanh toán hoặc trả góp
@@ -2382,8 +2411,8 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 </View>
               )}
 
-              {/* Items Management Section */}
-              {receiptItems.length > 0 || showAddItemBox ? (
+              {/* Items & Adjustments Management Section */}
+              {receiptItems.length > 0 || receiptAdjustments.length > 0 || showAddItemBox ? (
                 <View style={styles.receiptItemsCard}>
                   <View style={styles.receiptItemsHeader}>
                     <Pressable
@@ -2391,8 +2420,9 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                       onPress={() => setShowItemsBreakdown(!showItemsBreakdown)}
                     >
                       <Ionicons name="receipt-outline" size={15} color="#000000" />
-                      <Text style={styles.receiptItemsTitle}>
-                        Danh sách món ({receiptItems.length})
+                      <Text style={styles.receiptItemsTitle} numberOfLines={1}>
+                        Món & Phí ({receiptItems.length} món
+                        {receiptAdjustments.length > 0 ? `, ${receiptAdjustments.length} phí/voucher` : ''})
                       </Text>
                       <Ionicons
                         name={showItemsBreakdown ? 'chevron-up' : 'chevron-down'}
@@ -2402,26 +2432,29 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                     </Pressable>
                     <View style={styles.receiptItemsHeaderRight}>
                       <Text style={styles.receiptItemsSumText}>
-                        {formatVND(itemsSum)}
+                        {receiptItems.length > 0
+                          ? formatVND(billExpectedTotal)
+                          : `${netAdjustments > 0 ? '+' : ''}${formatVND(netAdjustments)}`}
                       </Text>
                       <Pressable
-                        style={styles.addDishSmallBtn}
+                        style={styles.editBillQuickBtn}
                         onPress={() => {
-                          setShowItemsBreakdown(true);
-                          setShowAddItemBox(!showAddItemBox);
+                          hapticLight();
+                          setEditBillModalVisible(true);
                         }}
                       >
-                        <Ionicons name={showAddItemBox ? 'close' : 'add'} size={14} color="#000000" />
+                        <Ionicons name="create-outline" size={12} color="#000000" />
+                        <Text style={styles.editBillQuickBtnText}>Sửa / Phí</Text>
                       </Pressable>
                     </View>
                   </View>
 
                   {/* Discrepancy warning banner */}
-                  {itemsSum > 0 && Math.abs(itemsSum - amountNumber) > 100 && (
+                  {receiptItems.length > 0 && billExpectedTotal > 0 && Math.abs(billExpectedTotal - amountNumber) > 100 && (
                     <View style={styles.itemDiscrepancyBanner}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.itemDiscrepancyText}>
-                          ⚠️ Tổng món ({formatVND(itemsSum)}) khác với số tiền chi ({formatVND(amountNumber)})
+                          ⚠️ {receiptAdjustments.length > 0 ? 'Tổng sau phí/voucher' : 'Tổng món'} ({formatVND(billExpectedTotal)}) khác với số tiền chi ({formatVND(amountNumber)})
                         </Text>
                       </View>
                       <Pressable
@@ -2511,6 +2544,44 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                         );
                       })}
 
+                      {/* Danh sách phụ phí & voucher giảm giá */}
+                      {receiptAdjustments.length > 0 && (
+                        <View style={styles.adjustmentsListBox}>
+                          {receiptAdjustments.map((adj, idx) => {
+                            const isDiscount = adj.type === 'discount';
+                            return (
+                              <View key={adj.id || idx} style={styles.adjustmentRow}>
+                                <View style={styles.adjustmentLeft}>
+                                  <Ionicons
+                                    name={isDiscount ? 'pricetag-outline' : 'add-circle-outline'}
+                                    size={13}
+                                    color={isDiscount ? '#059669' : '#1D4ED8'}
+                                  />
+                                  <Text
+                                    style={[
+                                      styles.adjustmentNameText,
+                                      { color: isDiscount ? '#059669' : '#1E40AF' },
+                                    ]}
+                                    numberOfLines={1}
+                                  >
+                                    {adj.name}
+                                  </Text>
+                                </View>
+                                <Text
+                                  style={[
+                                    styles.adjustmentAmountText,
+                                    { color: isDiscount ? '#059669' : '#1E40AF' },
+                                  ]}
+                                >
+                                  {isDiscount ? '-' : '+'}
+                                  {formatVND(adj.amount)}
+                                </Text>
+                              </View>
+                            );
+                          })}
+                        </View>
+                      )}
+
                       {/* Form thêm món */}
                       {showAddItemBox && (
                         <View style={styles.addItemFormBox}>
@@ -2557,12 +2628,12 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                 <Pressable
                   style={styles.addItemsManualBtn}
                   onPress={() => {
-                    setShowItemsBreakdown(true);
-                    setShowAddItemBox(true);
+                    hapticLight();
+                    setEditBillModalVisible(true);
                   }}
                 >
-                  <Ionicons name="list-outline" size={14} color="#1D4ED8" />
-                  <Text style={styles.addItemsManualBtnText}>+ Thêm danh sách món chi tiết</Text>
+                  <Ionicons name="pricetags-outline" size={14} color="#1D4ED8" />
+                  <Text style={styles.addItemsManualBtnText}>+ Thêm món, phụ phí / giảm giá</Text>
                 </Pressable>
               )}
             </View>
@@ -2661,6 +2732,45 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           </ScrollView>
         </View>
         {AlertModalComponent}
+
+        {/* Edit Bill Items, Fees & Discounts Modal */}
+        <EditBillItemsModal
+          visible={editBillModalVisible}
+          onClose={() => setEditBillModalVisible(false)}
+          initialItems={receiptItems}
+          initialAdjustments={receiptAdjustments}
+          targetAmount={amountNumber > 0 ? amountNumber : undefined}
+          onSave={(newItems, newAdjustments, newTotal) => {
+            const prevNet = receiptAdjustments.reduce(
+              (s, a) => s + (a.type === 'fee' ? (a.amount || 0) : -(a.amount || 0)),
+              0
+            );
+            const nextNet = newAdjustments.reduce(
+              (s, a) => s + (a.type === 'fee' ? (a.amount || 0) : -(a.amount || 0)),
+              0
+            );
+
+            setReceiptItems(newItems);
+            setReceiptAdjustments(newAdjustments);
+            if (newItems.length > 0 || newAdjustments.length > 0) {
+              setShowItemsBreakdown(true);
+            }
+
+            if (newItems.length > 0 && newTotal > 0) {
+              setAmountStr(newTotal.toString());
+            } else if (newItems.length === 0 && (newAdjustments.length > 0 || prevNet !== 0)) {
+              const deltaNet = nextNet - prevNet;
+              if (amountNumber > 0 && deltaNet !== 0) {
+                const adjusted = Math.max(0, amountNumber + deltaNet);
+                if (adjusted > 0) {
+                  setAmountStr(adjusted.toString());
+                }
+              } else if (amountNumber === 0 && nextNet > 0) {
+                setAmountStr(nextNet.toString());
+              }
+            }
+          }}
+        />
 
         {/* Fullscreen Image Preview Modal */}
         <Modal
@@ -4451,5 +4561,49 @@ const styles = StyleSheet.create({
   fullscreenImage: {
     width: '94%',
     height: '80%',
+  },
+  editBillQuickBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: THEME.popYellow,
+    borderWidth: 1.5,
+    borderColor: '#000000',
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  editBillQuickBtnText: {
+    fontSize: 10.5,
+    fontWeight: '900',
+    color: '#000000',
+  },
+  adjustmentsListBox: {
+    marginTop: 4,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+    gap: 4,
+  },
+  adjustmentRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  adjustmentLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flex: 1,
+  },
+  adjustmentNameText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    flex: 1,
+  },
+  adjustmentAmountText: {
+    fontSize: 11.5,
+    fontWeight: '800',
   },
 });

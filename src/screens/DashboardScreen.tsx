@@ -670,7 +670,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
           setSelectedDetailTx(null);
           setSplitTargetTx(tx);
         }}
-        onDelete={tx => removeTransaction(tx.id)}
         onRecreate={tx => {
           setSelectedDetailTx(null);
           const tType = tx.type === 'expense' || tx.type === 'income' || tx.type === 'transfer'

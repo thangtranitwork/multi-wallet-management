@@ -60,6 +60,7 @@ export async function initDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
         id TEXT PRIMARY KEY NOT NULL,
         type TEXT NOT NULL, -- 'expense', 'income', 'transfer', 'adjustment', 'debt_lend', 'debt_borrow', 'debt_repay', 'debt_collect'
         amount REAL NOT NULL,
+        balance_delta REAL DEFAULT NULL,
         wallet_id TEXT NOT NULL,
         to_wallet_id TEXT,
         category_id TEXT,
@@ -92,7 +93,7 @@ export async function initDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
         paid_at TEXT NOT NULL,
         note TEXT,
         FOREIGN KEY (debt_id) REFERENCES debts(id) ON DELETE CASCADE,
-        FOREIGN KEY (wallet_id) REFERENCES wallets(id)
+        FOREIGN KEY (wallet_id) REFERENCES wallets(id) ON DELETE CASCADE
       );
 
       CREATE TABLE IF NOT EXISTS app_settings (
@@ -265,6 +266,18 @@ export async function initDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
       };
       await safeAlter('ALTER TABLE debts ADD COLUMN items TEXT DEFAULT NULL;');
       await db.execAsync('PRAGMA user_version = 5;');
+    }
+
+    if (currentVersion < 6) {
+      const safeAlter = async (sql: string) => {
+        try {
+          await db.execAsync(sql);
+        } catch {
+          // Column already exists
+        }
+      };
+      await safeAlter('ALTER TABLE transactions ADD COLUMN balance_delta REAL DEFAULT NULL;');
+      await db.execAsync('PRAGMA user_version = 6;');
     }
 
     // Khởi tạo danh mục mặc định nếu chưa có

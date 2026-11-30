@@ -43,6 +43,7 @@ export interface Transaction {
   id: string;
   type: TransactionType;
   amount: number;
+  balance_delta?: number | null; // Chiều biến động số dư thực tế (+ tăng / - giảm), dùng cho giao dịch 'adjustment'
   wallet_id: string;
   to_wallet_id?: string | null;
   category_id?: string | null;

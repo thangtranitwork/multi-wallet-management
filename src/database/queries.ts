@@ -131,14 +131,16 @@ export async function adjustWalletBalance(
     const now = new Date().toISOString();
     const isIncome = diff > 0;
     const txType = includeInReports ? (isIncome ? 'income' : 'expense') : 'adjustment';
+    const balanceDelta = txType === 'adjustment' ? diff : null;
 
     await db.runAsync(
-      `INSERT INTO transactions (id, type, amount, wallet_id, note, transacted_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO transactions (id, type, amount, balance_delta, wallet_id, note, transacted_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         txId,
         txType,
         Math.abs(diff),
+        balanceDelta,
         walletId,
         note ? `Cân đối số dư: ${note}` : 'Cân đối số dư ví',
         now,
@@ -152,7 +154,15 @@ export async function deleteWallet(
   db: SQLite.SQLiteDatabase,
   id: string
 ): Promise<void> {
-  await db.runAsync('DELETE FROM wallets WHERE id = ?', [id]);
+  await db.withTransactionAsync(async () => {
+    // 1. Xóa các bản ghi debt_payments tham chiếu ví này để tránh lỗi FOREIGN KEY constraint failed
+    await db.runAsync('DELETE FROM debt_payments WHERE wallet_id = ?', [id]);
+    // 2. Gỡ liên kết wallet_id trên bảng debts và payee_mappings để tránh tham chiếu mồ côi
+    await db.runAsync('UPDATE debts SET wallet_id = NULL WHERE wallet_id = ?', [id]);
+    await db.runAsync('UPDATE payee_mappings SET suggested_wallet_id = NULL WHERE suggested_wallet_id = ?', [id]);
+    // 3. Xóa ví
+    await db.runAsync('DELETE FROM wallets WHERE id = ?', [id]);
+  });
 }
 
 // ==================== TRANSACTION QUERIES ====================
@@ -439,6 +449,19 @@ export async function deleteTransaction(
 
     const cleanAmount = Math.round(tx.amount);
 
+    // Nếu là giao dịch gốc tạo khoản nợ (debt_lend / debt_borrow) và còn liên kết khoản nợ
+    if ((tx.type === 'debt_lend' || tx.type === 'debt_borrow') && tx.debt_id) {
+      const linkedDebt = await getDebtById(db, tx.debt_id);
+      if (linkedDebt) {
+        const paidSoFar = Math.round(linkedDebt.initial_amount) - Math.round(linkedDebt.remaining_amount);
+        if (paidSoFar > 0) {
+          throw new Error(
+            'Khoản nợ này đã có lịch sử thu/trả nợ. Vui lòng xóa giao dịch thu/trả nợ trước hoặc xóa khoản nợ trong mục Sổ Nợ.'
+          );
+        }
+      }
+    }
+
     // Hoàn tác số dư
     if (tx.type === 'expense' || tx.type === 'debt_lend' || tx.type === 'debt_repay') {
       await db.runAsync(
@@ -458,6 +481,82 @@ export async function deleteTransaction(
       await db.runAsync(
         'UPDATE wallets SET balance = balance - ? WHERE id = ?',
         [cleanAmount, tx.to_wallet_id]
+      );
+    } else if (tx.type === 'adjustment') {
+      if (
+        typeof tx.balance_delta === 'number' &&
+        !isNaN(tx.balance_delta) &&
+        tx.balance_delta !== 0
+      ) {
+        const cleanDelta = Math.round(tx.balance_delta);
+        if (cleanDelta > 0) {
+          await db.runAsync(
+            'UPDATE wallets SET balance = balance - ? WHERE id = ?',
+            [cleanDelta, tx.wallet_id]
+          );
+        } else {
+          await db.runAsync(
+            'UPDATE wallets SET balance = balance + ? WHERE id = ?',
+            [Math.abs(cleanDelta), tx.wallet_id]
+          );
+        }
+      }
+    }
+
+    // Đồng bộ lại Sổ Nợ khi xóa giao dịch liên quan đến nợ
+    if (tx.debt_id) {
+      if (tx.type === 'debt_collect' || tx.type === 'debt_repay') {
+        const linkedDebt = await getDebtById(db, tx.debt_id);
+        if (linkedDebt) {
+          const initialAmt = Math.round(linkedDebt.initial_amount);
+          const restoredRemaining = Math.min(initialAmt, Math.round(linkedDebt.remaining_amount) + cleanAmount);
+          const restoredStatus =
+            restoredRemaining <= 0
+              ? 'settled'
+              : restoredRemaining < initialAmt
+              ? 'partially_paid'
+              : 'active';
+
+          await db.runAsync(
+            'UPDATE debts SET remaining_amount = ?, status = ? WHERE id = ?',
+            [restoredRemaining, restoredStatus, tx.debt_id]
+          );
+
+          // Xóa bản ghi debt_payments tương ứng
+          let matchedPayment = await db.getFirstAsync<{ id: string }>(
+            `SELECT id FROM debt_payments
+             WHERE debt_id = ? AND wallet_id = ? AND amount = ? AND paid_at = ?
+             LIMIT 1`,
+            [tx.debt_id, tx.wallet_id, cleanAmount, tx.transacted_at]
+          );
+          if (!matchedPayment) {
+            matchedPayment = await db.getFirstAsync<{ id: string }>(
+              `SELECT id FROM debt_payments
+               WHERE debt_id = ? AND amount = ?
+               ORDER BY paid_at DESC
+               LIMIT 1`,
+              [tx.debt_id, cleanAmount]
+            );
+          }
+          if (matchedPayment) {
+            await db.runAsync('DELETE FROM debt_payments WHERE id = ?', [matchedPayment.id]);
+          }
+        }
+      } else if (tx.type === 'debt_lend' || tx.type === 'debt_borrow') {
+        // Xóa khoản nợ chưa thu/trả để tránh tồn tại nợ mồ côi và hoàn tiền 2 lần
+        await db.runAsync('DELETE FROM debts WHERE id = ?', [tx.debt_id]);
+      }
+    }
+
+    // Nếu là chi tiêu thẻ tín dụng có kế hoạch dự chi trả góp -> dọn các kỳ chưa thanh toán
+    if (tx.type === 'expense') {
+      await db.runAsync(
+        "DELETE FROM planned_expenses WHERE parent_tx_id = ? AND status = 'pending'",
+        [id]
+      );
+      await db.runAsync(
+        'UPDATE planned_expenses SET parent_tx_id = NULL WHERE parent_tx_id = ?',
+        [id]
       );
     }
 
@@ -576,6 +675,35 @@ export async function updateTransactionWallet(
           'UPDATE wallets SET balance = balance + ? WHERE id = ?',
           [cleanAmount, newWalletId]
         );
+      } else if (tx.type === 'adjustment') {
+        if (
+          typeof tx.balance_delta !== 'number' ||
+          isNaN(tx.balance_delta) ||
+          tx.balance_delta === 0
+        ) {
+          throw new Error('Lệnh cân đối cũ không lưu chiều tăng/giảm nên không thể đổi ví');
+        }
+        const cleanDelta = Math.round(tx.balance_delta);
+        if (cleanDelta > 0) {
+          await db.runAsync(
+            'UPDATE wallets SET balance = balance - ? WHERE id = ?',
+            [cleanDelta, oldWalletId]
+          );
+          await db.runAsync(
+            'UPDATE wallets SET balance = balance + ? WHERE id = ?',
+            [cleanDelta, newWalletId]
+          );
+        } else {
+          const absDelta = Math.abs(cleanDelta);
+          await db.runAsync(
+            'UPDATE wallets SET balance = balance + ? WHERE id = ?',
+            [absDelta, oldWalletId]
+          );
+          await db.runAsync(
+            'UPDATE wallets SET balance = balance - ? WHERE id = ?',
+            [absDelta, newWalletId]
+          );
+        }
       }
 
       // Cập nhật debt liên quan nếu có
@@ -626,8 +754,29 @@ export async function updateTransactionDetails(
 
     const targetWalletId = updates.wallet_id !== undefined ? updates.wallet_id : tx.wallet_id;
     const targetToWalletId = updates.to_wallet_id !== undefined ? updates.to_wallet_id : tx.to_wallet_id;
-    const targetAmount = Math.round(updates.amount !== undefined ? updates.amount : tx.amount);
+    const rawTargetAmount = Math.round(updates.amount !== undefined ? updates.amount : tx.amount);
+    if (isNaN(rawTargetAmount) || rawTargetAmount < 0) {
+      throw new Error('Số tiền giao dịch không hợp lệ');
+    }
+    const targetAmount = rawTargetAmount;
     const oldAmount = Math.round(tx.amount);
+
+    let updatedBalanceDelta: number | null =
+      typeof tx.balance_delta === 'number' && !isNaN(tx.balance_delta)
+        ? Math.round(tx.balance_delta)
+        : null;
+
+    if (tx.type === 'adjustment') {
+      const isChangingMoneyOrWallet =
+        (updates.amount !== undefined && targetAmount !== oldAmount) ||
+        (updates.wallet_id !== undefined && targetWalletId !== tx.wallet_id);
+
+      if (updatedBalanceDelta === null || updatedBalanceDelta === 0) {
+        if (isChangingMoneyOrWallet) {
+          throw new Error('Lệnh cân đối cũ không lưu chiều tăng/giảm nên không thể sửa số tiền hoặc đổi ví');
+        }
+      }
+    }
 
     if (tx.type === 'transfer') {
       if (!targetToWalletId) {
@@ -646,6 +795,12 @@ export async function updateTransactionDetails(
     } else if (tx.type === 'transfer' && tx.to_wallet_id) {
       await db.runAsync('UPDATE wallets SET balance = balance + ? WHERE id = ?', [oldAmount, tx.wallet_id]);
       await db.runAsync('UPDATE wallets SET balance = balance - ? WHERE id = ?', [oldAmount, tx.to_wallet_id]);
+    } else if (tx.type === 'adjustment' && updatedBalanceDelta !== null && updatedBalanceDelta !== 0) {
+      if (updatedBalanceDelta > 0) {
+        await db.runAsync('UPDATE wallets SET balance = balance - ? WHERE id = ?', [updatedBalanceDelta, tx.wallet_id]);
+      } else {
+        await db.runAsync('UPDATE wallets SET balance = balance + ? WHERE id = ?', [Math.abs(updatedBalanceDelta), tx.wallet_id]);
+      }
     }
 
     // 2. Áp dụng ảnh hưởng số dư mới với targetWalletId và targetAmount
@@ -656,6 +811,20 @@ export async function updateTransactionDetails(
     } else if (tx.type === 'transfer' && targetToWalletId) {
       await db.runAsync('UPDATE wallets SET balance = balance - ? WHERE id = ?', [targetAmount, targetWalletId]);
       await db.runAsync('UPDATE wallets SET balance = balance + ? WHERE id = ?', [targetAmount, targetToWalletId]);
+    } else if (tx.type === 'adjustment' && updatedBalanceDelta !== null && updatedBalanceDelta !== 0) {
+      const sign = updatedBalanceDelta >= 0 ? 1 : -1;
+      const newDelta = updates.amount !== undefined ? sign * Math.abs(targetAmount) : updatedBalanceDelta;
+      updatedBalanceDelta = newDelta;
+      if (newDelta > 0) {
+        await db.runAsync('UPDATE wallets SET balance = balance + ? WHERE id = ?', [newDelta, targetWalletId]);
+      } else if (newDelta < 0) {
+        await db.runAsync('UPDATE wallets SET balance = balance - ? WHERE id = ?', [Math.abs(newDelta), targetWalletId]);
+      }
+    }
+
+    // Đồng bộ wallet_id trên bảng debts nếu đổi ví của giao dịch nợ gốc
+    if (tx.debt_id && targetWalletId !== tx.wallet_id && (tx.type === 'debt_lend' || tx.type === 'debt_borrow')) {
+      await db.runAsync('UPDATE debts SET wallet_id = ? WHERE id = ?', [targetWalletId, tx.debt_id]);
     }
 
     // 3. Cập nhật bản ghi transactions
@@ -665,10 +834,11 @@ export async function updateTransactionDetails(
 
     await db.runAsync(
       `UPDATE transactions 
-       SET amount = ?, note = ?, wallet_id = ?, to_wallet_id = ?, category_id = ?, transacted_at = ?
+       SET amount = ?, balance_delta = ?, note = ?, wallet_id = ?, to_wallet_id = ?, category_id = ?, transacted_at = ?
        WHERE id = ?`,
       [
         targetAmount,
+        updatedBalanceDelta,
         newNote || null,
         targetWalletId,
         targetToWalletId || null,
@@ -1053,53 +1223,32 @@ export async function deleteDebt(
       );
 
       if (debt && debt.wallet_id && debt.remaining_amount > 0) {
-        const now = new Date().toISOString();
-        const txId = generateId('tx');
-        const cleanRemaining = Math.round(debt.remaining_amount);
+        const wallet = await getWalletById(db, debt.wallet_id);
+        if (wallet) {
+          const cleanRemaining = Math.round(debt.remaining_amount);
 
-        if (debt.type === 'lend') {
-          // Cho vay nhưng xóa → hoàn tiền đã cho vay (chưa thu được) vào lại ví
-          await db.runAsync(
-            'UPDATE wallets SET balance = balance + ? WHERE id = ?',
-            [cleanRemaining, debt.wallet_id]
-          );
-          await db.runAsync(
-            `INSERT INTO transactions (id, type, amount, wallet_id, debt_id, note, transacted_at, created_at)
-             VALUES (?, 'income', ?, ?, ?, ?, ?, ?)`,
-            [
-              txId,
-              cleanRemaining,
-              debt.wallet_id,
-              id,
-              `Hoàn tiền xóa khoản cho vay: ${debt.person_name}`,
-              now,
-              now,
-            ]
-          );
-        } else {
-          // Đi vay nhưng xóa → trừ lại số tiền vay chưa trả ra khỏi ví
-          await db.runAsync(
-            'UPDATE wallets SET balance = balance - ? WHERE id = ?',
-            [cleanRemaining, debt.wallet_id]
-          );
-          await db.runAsync(
-            `INSERT INTO transactions (id, type, amount, wallet_id, debt_id, note, transacted_at, created_at)
-             VALUES (?, 'expense', ?, ?, ?, ?, ?, ?)`,
-            [
-              txId,
-              cleanRemaining,
-              debt.wallet_id,
-              id,
-              `Hoàn tiền xóa khoản đi vay: ${debt.person_name}`,
-              now,
-              now,
-            ]
-          );
+          if (debt.type === 'lend') {
+            // Cho vay nhưng xóa → hoàn tiền đã cho vay (chưa thu được) vào lại ví
+            await db.runAsync(
+              'UPDATE wallets SET balance = balance + ? WHERE id = ?',
+              [cleanRemaining, debt.wallet_id]
+            );
+          } else {
+            // Đi vay nhưng xóa → trừ lại số tiền vay chưa trả ra khỏi ví
+            await db.runAsync(
+              'UPDATE wallets SET balance = balance - ? WHERE id = ?',
+              [cleanRemaining, debt.wallet_id]
+            );
+          }
         }
       }
+
+      // Xóa toàn bộ giao dịch liên kết khoản nợ này để không tạo báo cáo thu/chi giả
+      // và ngăn người dùng xóa lại giao dịch cũ gây hoàn tiền 2 lần
+      await db.runAsync('DELETE FROM transactions WHERE debt_id = ?', [id]);
     }
 
-    // Xóa debt (cascade sẽ xóa debt_payments và transactions liên quan nếu có ON DELETE CASCADE)
+    // Xóa debt (ON DELETE CASCADE tự xóa debt_payments; transactions còn lại nếu refundToWallet=false sẽ được SET NULL)
     await db.runAsync('DELETE FROM debts WHERE id = ?', [id]);
   });
 }
@@ -2055,85 +2204,117 @@ export async function updatePlannedExpense(
   );
 }
 
+export interface ExecutePlannedExpenseParams {
+  id: string;
+  actualAmount: number;
+  walletId: string;
+  transactedAt?: string;
+  note?: string;
+}
+
+async function executePlannedExpenseInternal(
+  db: SQLite.SQLiteDatabase,
+  params: ExecutePlannedExpenseParams
+): Promise<void> {
+  const planned = await db.getFirstAsync<PlannedExpense>(
+    'SELECT * FROM planned_expenses WHERE id = ?',
+    [params.id]
+  );
+  if (!planned) throw new Error('Khoản dự chi không tồn tại');
+  if (planned.status === 'executed') return;
+
+  const cleanActualAmount = Math.round(params.actualAmount);
+  if (isNaN(cleanActualAmount) || cleanActualAmount <= 0) {
+    throw new Error('Số tiền thực tế phải lớn hơn 0');
+  }
+
+  const now = new Date().toISOString();
+  const transactedAt = normalizeToIsoString(params.transactedAt || now);
+  const txId = generateId('tx');
+
+  if (planned.planned_type === 'credit_payment' && planned.to_wallet_id) {
+    if (params.walletId === planned.to_wallet_id) {
+      throw new Error('Ví thanh toán không thể trùng với thẻ tín dụng cần trả');
+    }
+  }
+
+  // 1. Cập nhật trạng thái khoản dự chi thành 'executed'
+  await db.runAsync(
+    `UPDATE planned_expenses
+     SET status = 'executed',
+         actual_amount = ?,
+         wallet_id = ?
+     WHERE id = ?`,
+    [cleanActualAmount, params.walletId, params.id]
+  );
+
+  if (planned.planned_type === 'credit_payment' && planned.to_wallet_id) {
+    // 2a. Nếu là trả nợ thẻ tín dụng: Chuyển tiền từ ví nguồn (Ngân hàng) sang ví đích (Thẻ tín dụng)
+    await db.runAsync(
+      'UPDATE wallets SET balance = balance - ? WHERE id = ?',
+      [cleanActualAmount, params.walletId]
+    );
+    await db.runAsync(
+      'UPDATE wallets SET balance = balance + ? WHERE id = ?',
+      [cleanActualAmount, planned.to_wallet_id]
+    );
+
+    // 3a. Thêm giao dịch chuyển tiền (Transfer)
+    await db.runAsync(
+      `INSERT INTO transactions (id, type, amount, wallet_id, to_wallet_id, category_id, note, transacted_at, created_at)
+       VALUES (?, 'transfer', ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        txId,
+        cleanActualAmount,
+        params.walletId,
+        planned.to_wallet_id,
+        planned.category_id || null,
+        `[Thanh toán thẻ] ${planned.title}${params.note ? ` - ${params.note}` : ''}`.trim(),
+        transactedAt,
+        now,
+      ]
+    );
+  } else {
+    // 2b. Chi tiêu thực tế thông thường
+    await db.runAsync(
+      'UPDATE wallets SET balance = balance - ? WHERE id = ?',
+      [cleanActualAmount, params.walletId]
+    );
+
+    // 3b. Thêm giao dịch chi tiêu thực tế
+    await db.runAsync(
+      `INSERT INTO transactions (id, type, amount, wallet_id, to_wallet_id, category_id, note, transacted_at, created_at)
+       VALUES (?, 'expense', ?, ?, NULL, ?, ?, ?, ?)`,
+      [
+        txId,
+        cleanActualAmount,
+        params.walletId,
+        planned.category_id || null,
+        `[Dự chi] ${planned.title}${params.note ? ` - ${params.note}` : ''}`.trim(),
+        transactedAt,
+        now,
+      ]
+    );
+  }
+}
+
 export async function executePlannedExpense(
   db: SQLite.SQLiteDatabase,
-  params: {
-    id: string;
-    actualAmount: number;
-    walletId: string;
-    transactedAt?: string;
-    note?: string;
-  }
+  params: ExecutePlannedExpenseParams
 ): Promise<void> {
   await db.withTransactionAsync(async () => {
-    const planned = await db.getFirstAsync<PlannedExpense>(
-      'SELECT * FROM planned_expenses WHERE id = ?',
-      [params.id]
-    );
-    if (!planned) throw new Error('Khoản dự chi không tồn tại');
+    await executePlannedExpenseInternal(db, params);
+  });
+}
 
-    const now = new Date().toISOString();
-    const transactedAt = params.transactedAt || now;
-    const txId = generateId('tx');
-    const cleanActualAmount = Math.round(params.actualAmount);
-
-    // 1. Cập nhật trạng thái khoản dự chi thành 'executed'
-    await db.runAsync(
-      `UPDATE planned_expenses
-       SET status = 'executed',
-           actual_amount = ?,
-           wallet_id = ?
-       WHERE id = ?`,
-      [cleanActualAmount, params.walletId, params.id]
-    );
-
-    if (planned.planned_type === 'credit_payment' && planned.to_wallet_id) {
-      // 2a. Nếu là trả nợ thẻ tín dụng: Chuyển tiền từ ví nguồn (Ngân hàng) sang ví đích (Thẻ tín dụng)
-      await db.runAsync(
-        'UPDATE wallets SET balance = balance - ? WHERE id = ?',
-        [cleanActualAmount, params.walletId]
-      );
-      await db.runAsync(
-        'UPDATE wallets SET balance = balance + ? WHERE id = ?',
-        [cleanActualAmount, planned.to_wallet_id]
-      );
-
-      // 3a. Thêm giao dịch chuyển tiền (Transfer)
-      await db.runAsync(
-        `INSERT INTO transactions (id, type, amount, wallet_id, to_wallet_id, category_id, note, transacted_at, created_at)
-         VALUES (?, 'transfer', ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          txId,
-          cleanActualAmount,
-          params.walletId,
-          planned.to_wallet_id,
-          planned.category_id || null,
-          `[Thanh toán thẻ] ${planned.title}${params.note ? ` - ${params.note}` : ''}`.trim(),
-          transactedAt,
-          now,
-        ]
-      );
-    } else {
-      // 2b. Chi tiêu thực tế thông thường
-      await db.runAsync(
-        'UPDATE wallets SET balance = balance - ? WHERE id = ?',
-        [cleanActualAmount, params.walletId]
-      );
-
-      // 3b. Thêm giao dịch chi tiêu thực tế
-      await db.runAsync(
-        `INSERT INTO transactions (id, type, amount, wallet_id, to_wallet_id, category_id, note, transacted_at, created_at)
-         VALUES (?, 'expense', ?, ?, NULL, ?, ?, ?, ?)`,
-        [
-          txId,
-          cleanActualAmount,
-          params.walletId,
-          planned.category_id || null,
-          `[Dự chi] ${planned.title}${params.note ? ` - ${params.note}` : ''}`.trim(),
-          transactedAt,
-          now,
-        ]
-      );
+export async function executePlannedExpensesBatch(
+  db: SQLite.SQLiteDatabase,
+  items: ExecutePlannedExpenseParams[]
+): Promise<void> {
+  if (!items || items.length === 0) return;
+  await db.withTransactionAsync(async () => {
+    for (const item of items) {
+      await executePlannedExpenseInternal(db, item);
     }
   });
 }

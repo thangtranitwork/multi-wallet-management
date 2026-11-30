@@ -269,7 +269,7 @@ export const COPILOT_SETTING_KEYS = {
 
 export async function getInAppMicEnabled(db: SQLite.SQLiteDatabase): Promise<boolean> {
   const val = await queries.getAppSetting(db, COPILOT_SETTING_KEYS.IN_APP_MIC_ENABLED);
-  return val === null ? true : val === '1' || val === 'true';
+  return !val ? true : val === '1' || val === 'true';
 }
 
 export async function setInAppMicEnabled(
@@ -281,7 +281,7 @@ export async function setInAppMicEnabled(
 
 export async function getCopilotTtsEnabled(db: SQLite.SQLiteDatabase): Promise<boolean> {
   const val = await queries.getAppSetting(db, COPILOT_SETTING_KEYS.TTS_ENABLED);
-  return val === null ? true : val === '1' || val === 'true';
+  return !val ? true : val === '1' || val === 'true';
 }
 
 export async function setCopilotTtsEnabled(
@@ -319,7 +319,14 @@ export function cleanMarkdownForSpeech(text: string): string {
     .replace(/#{1,6}\s+/g, '')       // Bỏ tiêu đề
     .replace(/[•\-\*]\s+/g, '')      // Bỏ gạch đầu dòng
     .replace(/💬\s*["“](.*?)["”]/g, '$1')
-    .replace(/₫/g, ' đồng')          // Thay ký hiệu tiền tệ ₫ thành chữ 'đồng' để engine TTS dễ phát âm
+    .replace(/₫/g, ' đồng')          // Thay ký hiệu tiền tệ ₫ thành chữ 'đồng'
+    .replace(/(\d)\s*(?:vnđ|vnd)(?![a-zA-Z\u00C0-\u024F\u1E00-\u1EFF])/gi, '$1 đồng')
+    .replace(
+      /(\d|nghìn|ngàn|triệu|tỷ|trăm)\s*[đĐ](?![a-zA-Z\u00C0-\u024F\u1E00-\u1EFF])/gi,
+      '$1 đồng'
+    ) // Thay '1.000đ', '1.000 đ', '1 nghìn đ' thành '... đồng' (tránh đọc thành 'đờ')
+    .replace(/(\d)\s*k(?![a-zA-Z\u00C0-\u024F\u1E00-\u1EFF])/gi, '$1 nghìn đồng') // Thay '55k' thành '55 nghìn đồng'
+    .replace(/(?:đồng\s+)+đồng/gi, 'đồng')
     .replace(/[✨🎉🎩💖⚡🔥🚨📋💎❤️☀️🇻🇳]/g, '') // Bỏ emoji
     .replace(/[\/\\]/g, ' ')
     .replace(/\s+/g, ' ')

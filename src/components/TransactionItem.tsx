@@ -23,15 +23,23 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
 
   const imageCount = parseImageUris(transaction.image_uris).length;
 
+  const isAdjustment = transaction.type === 'adjustment';
+  const adjDelta =
+    isAdjustment && typeof transaction.balance_delta === 'number' && !isNaN(transaction.balance_delta)
+      ? transaction.balance_delta
+      : null;
+
   const isIncome =
     transaction.type === 'income' ||
     transaction.type === 'debt_collect' ||
-    transaction.type === 'debt_borrow';
+    transaction.type === 'debt_borrow' ||
+    (adjDelta !== null && adjDelta > 0);
 
   const isExpense =
     transaction.type === 'expense' ||
     transaction.type === 'debt_lend' ||
-    transaction.type === 'debt_repay';
+    transaction.type === 'debt_repay' ||
+    (adjDelta !== null && adjDelta < 0);
 
   const isTransfer = transaction.type === 'transfer';
 

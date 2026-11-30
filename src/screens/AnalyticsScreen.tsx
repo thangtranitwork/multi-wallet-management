@@ -57,6 +57,7 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
   const db = useSQLiteContext();
   const {
     wallets,
+    transactions,
     summary,
     isBalanceHidden,
     toggleHideBalance,
@@ -199,7 +200,7 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
     } finally {
       setLoadingRange(false);
     }
-  }, [db, selectedRange, isFullMonth, getDateBounds, summary?.totalAssets]);
+  }, [db, selectedRange, isFullMonth, getDateBounds, summary?.totalAssets, transactions]);
 
   const fetchComparison = useCallback(async () => {
     try {
@@ -220,7 +221,7 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
     } finally {
       setLoadingComparison(false);
     }
-  }, [db, comparisonPreset, getComparisonBounds]);
+  }, [db, comparisonPreset, getComparisonBounds, transactions]);
 
   useEffect(() => {
     fetchAnalytics();

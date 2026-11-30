@@ -836,9 +836,12 @@ export const FinancialCopilotModal: React.FC<FinancialCopilotModalProps> = ({
         let targetDebtId = ds.debt_id;
         if (!targetDebtId) {
           const debts = await queries.getDebts(db);
+          const expectedDebtType = ds.type === 'receive' ? 'lend' : 'borrow';
           const matched = debts.find(
             d =>
-              (d.status === 'active' || d.remaining_amount > 0) &&
+              d.type === expectedDebtType &&
+              d.status !== 'settled' &&
+              d.remaining_amount > 0 &&
               d.person_name.toLowerCase().includes(ds.person_name.toLowerCase())
           );
           if (matched) targetDebtId = matched.id;

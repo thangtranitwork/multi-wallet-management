@@ -82,6 +82,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
           setBalanceStr(currentWallet.balance.toString());
           setCreditLimitStr((currentWallet.credit_limit || 0).toString());
           setStatementDayStr(currentWallet.statement_day ? currentWallet.statement_day.toString() : '');
+          setDueDayStr(currentWallet.due_day ? currentWallet.due_day.toString() : '');
           setBankBin(currentWallet.bank_bin || (currentWallet.type === 'e_wallet' ? '971025' : '970422'));
           setBankAccount(currentWallet.bank_account || '');
           setIsBankPickerOpen(false);

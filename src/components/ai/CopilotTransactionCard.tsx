@@ -115,6 +115,10 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
   const [customItems, setCustomItems] = useState<ReceiptItem[] | null>(null);
   const [customAdjustments, setCustomAdjustments] = useState<BillAdjustment[] | null>(null);
   const [editItemsModalVisible, setEditItemsModalVisible] = useState(false);
+  const [batchOverrides, setBatchOverrides] = useState<
+    Record<number, { amount?: number; items?: ReceiptItem[]; adjustments?: BillAdjustment[] }>
+  >({});
+  const [editingBatchIndex, setEditingBatchIndex] = useState<number | null>(null);
   const isSubmittingRef = React.useRef(false);
 
   const effectiveTransaction =
@@ -122,6 +126,19 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
     (transactions && transactions.length === 1 ? transactions[0] : undefined);
   const effectiveTransactions =
     transactions && transactions.length > 1 ? transactions : undefined;
+
+  const resolvedBatchTransactions = effectiveTransactions
+    ? effectiveTransactions.map((tx, idx) => {
+        const ov = batchOverrides[idx];
+        if (!ov) return tx;
+        return {
+          ...tx,
+          amount: ov.amount !== undefined ? ov.amount : tx.amount,
+          items: ov.items !== undefined ? ov.items : tx.items,
+          adjustments: ov.adjustments !== undefined ? ov.adjustments : tx.adjustments,
+        };
+      })
+    : undefined;
 
   const allImages: string[] = [];
   if (Array.isArray(imageUris) && imageUris.length > 0) {
@@ -169,7 +186,7 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
 
       await onConfirm({
         transaction: finalTransaction,
-        transactions: effectiveTransactions,
+        transactions: resolvedBatchTransactions,
         transfer,
         debt,
         debtSettlement,
@@ -190,8 +207,10 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
     }
   };
   // 1. BATCH TRANSACTIONS (GHI NHIỀU GIAO DỊCH CÙNG LÚC)
-  if (effectiveTransactions && effectiveTransactions.length > 1) {
-    const totalAmount = effectiveTransactions.reduce((sum, t) => sum + (t.amount || 0), 0);
+  if (resolvedBatchTransactions && resolvedBatchTransactions.length > 1) {
+    const totalAmount = resolvedBatchTransactions.reduce((sum, t) => sum + (t.amount || 0), 0);
+    const activeBatchTx =
+      editingBatchIndex !== null ? resolvedBatchTransactions[editingBatchIndex] : null;
 
     return (
       <View style={styles.cardShadow}>
@@ -199,7 +218,7 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
           <View style={[styles.cardHeaderTag, { backgroundColor: '#E0E7FF' }]}>
             <Ionicons name="layers-outline" size={13} color="#4338CA" />
             <Text style={[styles.cardHeaderTagText, { color: '#4338CA' }]}>
-              BỘ GIAO DỊCH HÀNG LOẠT ({effectiveTransactions.length} KHOẢN)
+              BỘ GIAO DỊCH HÀNG LOẠT ({resolvedBatchTransactions.length} KHOẢN)
             </Text>
           </View>
 
@@ -216,14 +235,15 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
             </View>
 
             <View style={styles.batchListContainer}>
-              {effectiveTransactions.map((tx, idx) => {
+              {resolvedBatchTransactions.map((tx, idx) => {
                 const isInc = tx.type === 'income';
+                const adjCount = tx.adjustments?.length || 0;
                 return (
                   <View
                     key={idx}
                     style={[
                       styles.batchItemRow,
-                      idx < effectiveTransactions.length - 1 && styles.batchItemDivider,
+                      idx < resolvedBatchTransactions.length - 1 && styles.batchItemDivider,
                     ]}
                   >
                     <View
@@ -242,7 +262,7 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
                       <Text style={styles.batchItemTitle} numberOfLines={1}>
                         {tx.note || tx.category_name || 'Giao dịch'}
                       </Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 5 }}>
                         <Text style={styles.batchItemSub}>
                           {tx.wallet_name || 'Ví mặc định'}
                         </Text>
@@ -258,18 +278,40 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
                             </Text>
                           </>
                         )}
+                        {adjCount > 0 && (
+                          <>
+                            <Text style={styles.batchItemDot}>•</Text>
+                            <Text style={[styles.batchItemSub, { color: '#1D4ED8', fontWeight: '800' }]}>
+                              {adjCount} phí/voucher
+                            </Text>
+                          </>
+                        )}
                       </View>
                     </View>
-                    <Text
-                      style={[
-                        styles.batchItemAmount,
-                        { color: isInc ? '#15803D' : '#E11D48' },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {isInc ? '+' : '-'}
-                      {formatVND(tx.amount)}
-                    </Text>
+                    <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                      <Text
+                        style={[
+                          styles.batchItemAmount,
+                          { color: isInc ? '#15803D' : '#E11D48' },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {isInc ? '+' : '-'}
+                        {formatVND(tx.amount)}
+                      </Text>
+                      {!saved && (
+                        <Pressable
+                          style={styles.batchEditFeeBtn}
+                          onPress={() => {
+                            hapticLight();
+                            setEditingBatchIndex(idx);
+                          }}
+                        >
+                          <Ionicons name="pricetags-outline" size={10} color="#000000" />
+                          <Text style={styles.batchEditFeeBtnText}>Món / Phí</Text>
+                        </Pressable>
+                      )}
+                    </View>
                   </View>
                 );
               })}
@@ -279,7 +321,7 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
               <View style={styles.savedBadge}>
                 <Ionicons name="checkmark-circle" size={16} color="#15803D" />
                 <Text style={styles.savedBadgeText} numberOfLines={2}>
-                  Đã lưu tất cả {effectiveTransactions.length} giao dịch thành công
+                  Đã lưu tất cả {resolvedBatchTransactions.length} giao dịch thành công
                 </Text>
               </View>
             ) : (
@@ -300,13 +342,53 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
                         adjustsFontSizeToFit
                         minimumFontScale={0.8}
                       >
-                        Lưu {effectiveTransactions.length} giao dịch • {formatVND(totalAmount)}
+                        Lưu {resolvedBatchTransactions.length} giao dịch • {formatVND(totalAmount)}
                       </Text>
                     </>
                   )}
                 </View>
               </Pressable>
             )}
+
+            {/* Edit Bill Items / Fees / Discounts Modal for Batch Item */}
+            <EditBillItemsModal
+              visible={editingBatchIndex !== null && Boolean(activeBatchTx)}
+              onClose={() => setEditingBatchIndex(null)}
+              initialItems={activeBatchTx?.items || []}
+              initialAdjustments={activeBatchTx?.adjustments || []}
+              targetAmount={activeBatchTx?.amount}
+              onSave={(newItems, newAdjustments, newTotal) => {
+                if (editingBatchIndex === null || !activeBatchTx) return;
+                const prevAdjs = activeBatchTx.adjustments || [];
+                const prevNet = prevAdjs.reduce(
+                  (s, a) => s + (a.type === 'fee' ? (a.amount || 0) : -(a.amount || 0)),
+                  0
+                );
+                const nextNet = newAdjustments.reduce(
+                  (s, a) => s + (a.type === 'fee' ? (a.amount || 0) : -(a.amount || 0)),
+                  0
+                );
+                let nextAmount = activeBatchTx.amount;
+                if (newItems.length > 0 && newTotal > 0) {
+                  nextAmount = newTotal;
+                } else if (newItems.length === 0 && (newAdjustments.length > 0 || prevNet !== 0)) {
+                  const deltaNet = nextNet - prevNet;
+                  if (deltaNet !== 0) {
+                    const adjusted = Math.max(0, activeBatchTx.amount + deltaNet);
+                    if (adjusted > 0) nextAmount = adjusted;
+                  }
+                }
+                const targetIdx = editingBatchIndex;
+                setBatchOverrides(prev => ({
+                  ...prev,
+                  [targetIdx]: {
+                    amount: nextAmount,
+                    items: newItems,
+                    adjustments: newAdjustments,
+                  },
+                }));
+              }}
+            />
           </View>
         </View>
       </View>
@@ -695,7 +777,7 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
             </View>
 
             {((itemsToUse && itemsToUse.length > 0) ||
-              adjustments.length > 0) && (
+              adjustments.length > 0) ? (
               <View style={styles.receiptItemsBox}>
                 <View style={styles.receiptItemsHeader}>
                   <Pressable
@@ -713,16 +795,18 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
                       color="#4B5563"
                     />
                   </Pressable>
-                  <Pressable
-                    style={styles.editItemsHeaderBtn}
-                    onPress={() => {
-                      hapticLight();
-                      setEditItemsModalVisible(true);
-                    }}
-                  >
-                    <Ionicons name="create-outline" size={12} color="#000000" />
-                    <Text style={styles.editItemsHeaderBtnText}>Sửa món</Text>
-                  </Pressable>
+                  {!saved && (
+                    <Pressable
+                      style={styles.editItemsHeaderBtn}
+                      onPress={() => {
+                        hapticLight();
+                        setEditItemsModalVisible(true);
+                      }}
+                    >
+                      <Ionicons name="create-outline" size={12} color="#000000" />
+                      <Text style={styles.editItemsHeaderBtnText}>Món / Phí</Text>
+                    </Pressable>
+                  )}
                 </View>
 
                 {showItems && (
@@ -834,7 +918,7 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
                           setEditItemsModalVisible(true);
                         }}
                       >
-                        <Text style={styles.discrepancyEditBtnText}>Sửa món</Text>
+                        <Text style={styles.discrepancyEditBtnText}>Món / Phí</Text>
                       </Pressable>
                       <Pressable
                         style={styles.discrepancySyncBtn}
@@ -849,7 +933,20 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
                   </View>
                 )}
               </View>
-            )}
+            ) : !saved ? (
+              <Pressable
+                style={styles.addFeeEmptyBtn}
+                onPress={() => {
+                  hapticLight();
+                  setEditItemsModalVisible(true);
+                }}
+              >
+                <Ionicons name="pricetags-outline" size={13} color="#1D4ED8" />
+                <Text style={styles.addFeeEmptyBtnText}>
+                  + Thêm món / Phí & Giảm giá
+                </Text>
+              </Pressable>
+            ) : null}
 
             {saved ? (
               <View style={styles.savedBadge}>
@@ -891,11 +988,31 @@ export const CopilotTransactionCard: React.FC<CopilotTransactionCardProps> = ({
               initialAdjustments={adjustments}
               targetAmount={currentAmount}
               onSave={(newItems, newAdjustments, newTotal) => {
+                const prevNet = adjustments.reduce(
+                  (s, a) => s + (a.type === 'fee' ? (a.amount || 0) : -(a.amount || 0)),
+                  0
+                );
+                const nextNet = newAdjustments.reduce(
+                  (s, a) => s + (a.type === 'fee' ? (a.amount || 0) : -(a.amount || 0)),
+                  0
+                );
                 setCustomItems(newItems);
                 setCustomAdjustments(newAdjustments);
-                // Nếu người dùng muốn tự động đồng bộ số tiền
-                if (Math.abs(newTotal - currentAmount) > 100) {
-                  setOverrideAmount(newTotal);
+                if (newItems.length > 0 || newAdjustments.length > 0) {
+                  setShowItems(true);
+                }
+                if (newItems.length > 0) {
+                  if (newTotal > 0 && Math.abs(newTotal - currentAmount) > 100) {
+                    setOverrideAmount(newTotal);
+                  }
+                } else if (newAdjustments.length > 0 || prevNet !== 0) {
+                  const deltaNet = nextNet - prevNet;
+                  if (deltaNet !== 0) {
+                    const adjusted = Math.max(0, currentAmount + deltaNet);
+                    if (adjusted > 0) {
+                      setOverrideAmount(adjusted);
+                    }
+                  }
                 }
               }}
             />
@@ -1855,5 +1972,40 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '900',
     color: '#B45309',
+  },
+  addFeeEmptyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1.5,
+    borderColor: '#93C5FD',
+    borderStyle: 'dashed',
+    borderRadius: 10,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
+    marginBottom: 10,
+  },
+  addFeeEmptyBtnText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#1D4ED8',
+  },
+  batchEditFeeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#FEF08A',
+    borderWidth: 1,
+    borderColor: '#000000',
+    borderRadius: 5,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+  },
+  batchEditFeeBtnText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#000000',
   },
 });
