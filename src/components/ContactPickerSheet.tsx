@@ -82,7 +82,9 @@ export const ContactPickerSheet: React.FC<ContactPickerSheetProps> = ({
         setSelectedList([]);
       }
     }
-  }, [visible, selectedNames, multiSelect, contacts, recentDebtPersons]);
+    // Only reset/sync when the sheet opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   // Hợp nhất danh sách liên hệ: từ contacts table + recent debt persons không trùng
   const allAvailableContacts = useMemo(() => {
