@@ -1204,6 +1204,76 @@ export async function processDebtPayment(
   });
 }
 
+/**
+ * Cấn trừ nợ hai chiều cho cùng một người (không làm biến động số dư ví).
+ * Ví dụ: mình nợ A 10k và A nợ mình 5k -> cấn trừ 5k, còn mình nợ A 5k.
+ */
+export async function offsetDebtsForPerson(
+  db: SQLite.SQLiteDatabase,
+  personName: string
+): Promise<{ offsetAmount: number; settledCount: number }> {
+  const cleanName = personName.trim().toLowerCase();
+  if (!cleanName) throw new Error('Tên người không hợp lệ');
+
+  let offsetAmount = 0;
+  let settledCount = 0;
+
+  await db.withTransactionAsync(async () => {
+    const activeDebts = await db.getAllAsync<Debt>(
+      `SELECT * FROM debts
+       WHERE status != 'settled' AND remaining_amount > 0
+         AND LOWER(TRIM(person_name)) = ?
+       ORDER BY created_at ASC`,
+      [cleanName]
+    );
+
+    const lendDebts = activeDebts.filter(d => d.type === 'lend');
+    const borrowDebts = activeDebts.filter(d => d.type === 'borrow');
+
+    const totalLend = lendDebts.reduce((sum, d) => sum + Math.round(d.remaining_amount), 0);
+    const totalBorrow = borrowDebts.reduce((sum, d) => sum + Math.round(d.remaining_amount), 0);
+
+    offsetAmount = Math.min(totalLend, totalBorrow);
+    if (offsetAmount <= 0) {
+      throw new Error('Không có khoản nợ đối ứng để cấn trừ');
+    }
+
+    const now = new Date().toISOString();
+
+    const applyOffset = async (list: Debt[], amountToOffset: number) => {
+      let remainingToOffset = amountToOffset;
+      for (const debt of list) {
+        if (remainingToOffset <= 0) break;
+        const debtRemaining = Math.round(debt.remaining_amount);
+        const deduct = Math.min(remainingToOffset, debtRemaining);
+        const newRemaining = Math.max(0, debtRemaining - deduct);
+        const newStatus = newRemaining <= 0 ? 'settled' : 'partially_paid';
+
+        await db.runAsync(
+          'UPDATE debts SET remaining_amount = ?, status = ? WHERE id = ?',
+          [newRemaining, newStatus, debt.id]
+        );
+
+        await db.runAsync(
+          `INSERT INTO debt_payments (id, debt_id, amount, wallet_id, paid_at, note)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [generateId('dp'), debt.id, deduct, '', now, 'Cấn trừ nợ']
+        );
+
+        if (newStatus === 'settled') {
+          settledCount += 1;
+        }
+        remainingToOffset -= deduct;
+      }
+    };
+
+    await applyOffset(lendDebts, offsetAmount);
+    await applyOffset(borrowDebts, offsetAmount);
+  });
+
+  return { offsetAmount, settledCount };
+}
+
 export async function deleteDebt(
   db: SQLite.SQLiteDatabase,
   id: string,

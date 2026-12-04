@@ -116,6 +116,7 @@ interface WalletContextType {
     note?: string;
   }) => Promise<void>;
   removeDebt: (id: string, refundToWallet?: boolean) => Promise<void>;
+  offsetDebts: (personName: string) => Promise<{ offsetAmount: number; settledCount: number }>;
   addCategory: (category: Omit<Category, 'id'> & { id?: string }) => Promise<void>;
   editCategory: (category: Partial<Category> & { id: string }) => Promise<void>;
   removeCategory: (id: string) => Promise<void>;
@@ -674,6 +675,13 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     triggerAutoBackup();
   };
 
+  const offsetDebts = async (personName: string) => {
+    const result = await queries.offsetDebtsForPerson(db, personName);
+    await refreshData();
+    triggerAutoBackup();
+    return result;
+  };
+
   const addCategory = async (category: Omit<Category, 'id'> & { id?: string }) => {
     const newCat: Category = {
       id: category.id || generateId('cat'),
@@ -837,6 +845,7 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       addDebt,
       payOrCollectDebt,
       removeDebt,
+      offsetDebts,
       addCategory,
       editCategory,
       removeCategory,

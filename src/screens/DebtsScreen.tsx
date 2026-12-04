@@ -30,6 +30,7 @@ export const DebtsScreen: React.FC = () => {
     toggleHideBalance,
     refreshData,
     removeDebt,
+    offsetDebts,
   } = useWallet();
   const { showAlert, AlertModalComponent } = useCustomAlert(true);
 
@@ -40,6 +41,58 @@ export const DebtsScreen: React.FC = () => {
   const [createModalVisible, setCreateModalVisible] = useState<boolean>(false);
   const [targetPaymentDebt, setTargetPaymentDebt] = useState<Debt | null>(null);
   const [qrDebt, setQrDebt] = useState<Debt | null>(null);
+
+  // Tính toán số tiền có thể cấn nợ hai chiều theo từng người
+  const offsetMap = React.useMemo(() => {
+    const map = new Map<string, { totalLend: number; totalBorrow: number; offsetAmount: number }>();
+    for (const d of debts) {
+      if (d.status === 'settled' || d.remaining_amount <= 0) continue;
+      const key = d.person_name.trim().toLowerCase();
+      const entry = map.get(key) || { totalLend: 0, totalBorrow: 0, offsetAmount: 0 };
+      if (d.type === 'lend') {
+        entry.totalLend += Math.round(d.remaining_amount);
+      } else {
+        entry.totalBorrow += Math.round(d.remaining_amount);
+      }
+      entry.offsetAmount = Math.min(entry.totalLend, entry.totalBorrow);
+      map.set(key, entry);
+    }
+    return map;
+  }, [debts]);
+
+  const handleOffsetDebt = (personName: string) => {
+    const info = offsetMap.get(personName.trim().toLowerCase());
+    if (!info || info.offsetAmount <= 0) return;
+
+    const netDiff = info.totalLend - info.totalBorrow;
+    const afterText =
+      netDiff > 0
+        ? `${personName} còn nợ bạn ${formatVND(netDiff)}`
+        : netDiff < 0
+        ? `Bạn còn nợ ${personName} ${formatVND(Math.abs(netDiff))}`
+        : 'Hai bên hết nợ nhau!';
+
+    showAlert(
+      'Cấn trừ nợ hai chiều',
+      `• ${personName} nợ bạn: ${formatVND(info.totalLend)}\n` +
+        `• Bạn nợ ${personName}: ${formatVND(info.totalBorrow)}\n` +
+        `• Số tiền cấn trừ: ${formatVND(info.offsetAmount)}\n\n` +
+        `Sau khi cấn: ${afterText}\nSố dư ví sẽ không thay đổi.`,
+      [
+        { text: 'Hủy', style: 'cancel' },
+        {
+          text: 'Xác nhận cấn nợ',
+          onPress: async () => {
+            try {
+              await offsetDebts(personName);
+            } catch (err: any) {
+              showAlert('Lỗi', err?.message || 'Không thể cấn trừ nợ');
+            }
+          },
+        },
+      ]
+    );
+  };
 
   // Filter debts
   const currentDebts = debts.filter(d => {
@@ -501,6 +554,18 @@ export const DebtsScreen: React.FC = () => {
                               </Text>
                             </View>
                           </Pressable>
+
+                          {(offsetMap.get(debt.person_name.trim().toLowerCase())?.offsetAmount || 0) > 0 && (
+                            <Pressable
+                              style={styles.qrBtnShadow}
+                              onPress={() => handleOffsetDebt(debt.person_name)}
+                            >
+                              <View style={[styles.qrBtnInner, { backgroundColor: '#E0F2FE' }]}>
+                                <Ionicons name="swap-horizontal-outline" size={15} color="#0369A1" />
+                                <Text style={[styles.qrBtnText, { color: '#0369A1' }]}>Cấn nợ</Text>
+                              </View>
+                            </Pressable>
+                          )}
                         </>
                       ) : (
                         <View style={styles.settledBanner}>
