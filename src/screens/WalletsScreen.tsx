@@ -251,7 +251,9 @@ export const WalletsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
                         onPress={() => setAdjustingWallet(w)}
                       >
                         <Ionicons name="swap-vertical" size={14} color="#000000" />
-                        <Text style={styles.actionBtnText}>Cân đối số dư</Text>
+                        <Text style={styles.actionBtnText} numberOfLines={1} adjustsFontSizeToFit>
+                          {isCreditDebt ? 'Cân đối' : 'Cân đối số dư'}
+                        </Text>
                       </Pressable>
 
                       <Pressable
@@ -262,7 +264,9 @@ export const WalletsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
                         }}
                       >
                         <Ionicons name="receipt-outline" size={14} color="#000000" />
-                        <Text style={styles.actionBtnText}>Lịch sử</Text>
+                        <Text style={styles.actionBtnText} numberOfLines={1} adjustsFontSizeToFit>
+                          Lịch sử
+                        </Text>
                       </Pressable>
                     </View>
                   </View>
@@ -618,8 +622,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 5,
     paddingVertical: 8,
+    paddingHorizontal: 6,
     backgroundColor: '#F3F4F6',
     borderRadius: 10,
     borderWidth: 1.5,

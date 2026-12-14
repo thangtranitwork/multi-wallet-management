@@ -52,7 +52,8 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [scannedItems, setScannedItems] = useState<StatementImportedItem[]>([]);
-  const [targetDate, setTargetDate] = useState<string>(dayjs().format('YYYY-MM-DD'));
+  const [detectedStatementMonth, setDetectedStatementMonth] = useState<string | null>(null);
+  const [targetDate, setTargetDate] = useState<string>(dayjs().add(1, 'month').format('YYYY-MM-DD'));
   const [selectionOverrides, setSelectionOverrides] = useState<Record<string, boolean>>({});
   const [hasScanned, setHasScanned] = useState<boolean>(false);
 
@@ -65,6 +66,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
       setSelectedWalletId(initialW?.id || '');
       setImageUris([]);
       setScannedItems([]);
+      setDetectedStatementMonth(null);
       setSelectionOverrides({});
       setHasScanned(false);
       setIsScanning(false);
@@ -72,7 +74,8 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
       setTargetDate(
         computeDefaultStatementDueDate(
           dayjs().format('YYYY-MM'),
-          initialW?.due_day
+          initialW?.due_day,
+          initialW?.statement_day
         )
       );
     }
@@ -130,7 +133,10 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
     setSelectedWalletId(walletId);
     const w = creditWallets.find((item) => item.id === walletId);
     if (w) {
-      setTargetDate(computeDefaultStatementDueDate(targetMonth, w.due_day));
+      const baseMonth = detectedStatementMonth || dayjs().format('YYYY-MM');
+      setTargetDate(
+        computeDefaultStatementDueDate(baseMonth, w.due_day, w.statement_day)
+      );
     }
   };
 
@@ -179,17 +185,18 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
     try {
       const scanRes = await analyzeCreditStatementImages(db, imageUris);
       setScannedItems(scanRes.items);
+      setDetectedStatementMonth(scanRes.statement_month);
       setSelectionOverrides({});
       setHasScanned(true);
 
-      if (scanRes.statement_month) {
-        setTargetDate(
-          computeDefaultStatementDueDate(
-            scanRes.statement_month,
-            selectedWallet?.due_day
-          )
-        );
-      }
+      const baseMonth = scanRes.statement_month || dayjs().format('YYYY-MM');
+      setTargetDate(
+        computeDefaultStatementDueDate(
+          baseMonth,
+          selectedWallet?.due_day,
+          selectedWallet?.statement_day
+        )
+      );
 
       if (scanRes.items.length === 0) {
         showAlert('Không tìm thấy khoản chi', 'AI không đọc được danh sách giao dịch từ ảnh đã chọn.');
@@ -389,7 +396,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
               {hasScanned && (
                 <View style={{ marginTop: 16 }}>
                   <Text style={styles.sectionLabel}>
-                    3. NGÀY ĐẾN HẠN THANH TOÁN (YYYY-MM-DD)
+                    3. NGÀY DỰ CHI / ĐẾN HẠN THANH TOÁN (YYYY-MM-DD)
                   </Text>
                   <View style={styles.dateRow}>
                     <Ionicons name="calendar-outline" size={18} color="#000000" />
@@ -403,6 +410,55 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                     <Text style={styles.monthTag}>
                       Kỳ {dayjs(targetDate).isValid() ? dayjs(targetDate).format('MM/YYYY') : targetMonth}
                     </Text>
+                  </View>
+
+                  <View style={styles.dateQuickRow}>
+                    <Pressable
+                      style={styles.dateQuickChip}
+                      onPress={() => {
+                        hapticLight();
+                        const base = dayjs(targetDate).isValid() ? dayjs(targetDate) : dayjs();
+                        setTargetDate(base.subtract(1, 'month').format('YYYY-MM-DD'));
+                      }}
+                    >
+                      <Text style={styles.dateQuickChipText}>-1 tháng</Text>
+                    </Pressable>
+                    <Pressable
+                      style={styles.dateQuickChip}
+                      onPress={() => {
+                        hapticLight();
+                        const base = dayjs(targetDate).isValid() ? dayjs(targetDate) : dayjs();
+                        setTargetDate(base.add(1, 'month').format('YYYY-MM-DD'));
+                      }}
+                    >
+                      <Text style={styles.dateQuickChipText}>+1 tháng</Text>
+                    </Pressable>
+                    {(selectedWallet?.due_day || selectedWallet?.statement_day) && (
+                      <Pressable
+                        style={styles.dateQuickChip}
+                        onPress={() => {
+                          hapticLight();
+                          const prefDay = selectedWallet.due_day || selectedWallet.statement_day || 1;
+                          const cur = dayjs(targetDate).isValid() ? dayjs(targetDate) : dayjs();
+                          const clamped = Math.min(prefDay, cur.daysInMonth());
+                          setTargetDate(cur.date(clamped).format('YYYY-MM-DD'));
+                        }}
+                      >
+                        <Text style={styles.dateQuickChipText}>
+                          Ngày {selectedWallet.due_day || selectedWallet.statement_day}
+                        </Text>
+                      </Pressable>
+                    )}
+                    <Pressable
+                      style={styles.dateQuickChip}
+                      onPress={() => {
+                        hapticLight();
+                        const cur = dayjs(targetDate).isValid() ? dayjs(targetDate) : dayjs();
+                        setTargetDate(cur.endOf('month').format('YYYY-MM-DD'));
+                      }}
+                    >
+                      <Text style={styles.dateQuickChipText}>Cuối tháng</Text>
+                    </Pressable>
                   </View>
 
                   {/* Summary bar */}
@@ -725,6 +781,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
+  },
+  dateQuickRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 8,
+  },
+  dateQuickChip: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#000000',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  dateQuickChipText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#000000',
   },
   summaryBanner: {
     marginTop: 12,

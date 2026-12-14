@@ -3,10 +3,12 @@ import * as SQLite from 'expo-sqlite';
 import dayjs from 'dayjs';
 import { PlannedExpense } from '../types';
 import {
+  buildSensitiveMaskPromptInstruction,
   formatGeminiErrorMessage,
   getGeminiApiKey,
   getModelFallbackList,
   getPreferredGeminiModel,
+  getSensitiveMaskConfig,
 } from './geminiService';
 
 export interface StatementImportedItem {
@@ -109,22 +111,29 @@ export function deduplicateExtractedItems(
 }
 
 /**
- * Tính ngày đến hạn mặc định (YYYY-MM-DD) cho tháng sao kê dựa trên due_day của ví tín dụng.
+ * Tính ngày dự chi mặc định (YYYY-MM-DD) cho hóa đơn tháng M:
+ * Hóa đơn của tháng M sẽ được thanh toán vào ngày đến hạn (hoặc ngày sao kê) của tháng kế tiếp (M + 1).
  */
 export function computeDefaultStatementDueDate(
   statementMonth: string,
-  dueDay?: number | null
+  dueDay?: number | null,
+  statementDay?: number | null
 ): string {
   const base = dayjs(`${statementMonth}-01`);
   if (!base.isValid()) {
-    return dayjs().format('YYYY-MM-DD');
+    return dayjs().add(1, 'month').format('YYYY-MM-DD');
   }
-  const daysInMonth = base.daysInMonth();
-  const targetDay =
+  const paymentMonth = base.add(1, 'month');
+  const daysInMonth = paymentMonth.daysInMonth();
+  const preferredDay =
     typeof dueDay === 'number' && dueDay >= 1 && dueDay <= 31
-      ? Math.min(dueDay, daysInMonth)
-      : daysInMonth;
-  return base.date(targetDay).format('YYYY-MM-DD');
+      ? dueDay
+      : typeof statementDay === 'number' && statementDay >= 1 && statementDay <= 31
+      ? statementDay
+      : null;
+  const targetDay =
+    preferredDay !== null ? Math.min(preferredDay, daysInMonth) : daysInMonth;
+  return paymentMonth.date(targetDay).format('YYYY-MM-DD');
 }
 
 /**
@@ -258,6 +267,9 @@ export async function analyzeCreditStatementImages(
     throw new Error('Không thể đọc dữ liệu ảnh. Vui lòng thử chọn lại ảnh.');
   }
 
+  const maskConfig = await getSensitiveMaskConfig(db);
+  const maskInstruction = buildSensitiveMaskPromptInstruction(maskConfig);
+
   const promptText = `Bạn là trợ lý tài chính AI chuyên đọc ảnh chụp màn hình sao kê / chi tiết hóa đơn ví trả sau hoặc thẻ tín dụng (như SPayLater, Kredivo, MoMo Trả Sau, sao kê thẻ ngân hàng...).
 Người dùng tải lên ${imageParts.length} ảnh thuộc cùng 1 kỳ hóa đơn tháng (có thể là nhiều ảnh chụp nối tiếp khi cuộn màn hình).
 
@@ -281,7 +293,7 @@ TRẢ VỀ ĐÚNG JSON SAU (KHÔNG KÈM TEXT NGOÀI JSON):
       "installment_total": number | null
     }
   ]
-}`;
+}${maskInstruction}`;
 
   const requestBody = {
     contents: [

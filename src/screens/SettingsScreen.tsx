@@ -47,6 +47,10 @@ import {
   GEMINI_MODELS,
   GEMINI_MODEL_OPTIONS,
   formatGeminiErrorMessage,
+  getSensitiveMaskConfig,
+  setSensitiveMaskEnabled,
+  setSensitiveMaskLabel,
+  DEFAULT_SENSITIVE_MASK_LABEL,
 } from '../services/geminiService';
 import {
   getCloudinaryConfig,
@@ -172,6 +176,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
   const [isTestingGemini, setIsTestingGemini] = useState<boolean>(false);
   const [inAppMicEnabled, setInAppMicEnabledState] = useState<boolean>(true);
   const [copilotTtsEnabled, setCopilotTtsEnabledState] = useState<boolean>(true);
+  const [sensitiveMaskEnabled, setSensitiveMaskEnabledState] = useState<boolean>(false);
+  const [sensitiveMaskLabel, setSensitiveMaskLabelState] = useState<string>(DEFAULT_SENSITIVE_MASK_LABEL);
   const [smartPayeeEnabled, setSmartPayeeEnabledState] = useState<boolean>(true);
   const [payeeMappings, setPayeeMappings] = useState<PayeeMapping[]>([]);
   const [showPayeeModal, setShowPayeeModal] = useState<boolean>(false);
@@ -311,6 +317,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
     getAllPayeeMappings(db).then((mappings) => {
       setPayeeMappings(mappings);
     });
+    getSensitiveMaskConfig(db).then((cfg) => {
+      setSensitiveMaskEnabledState(cfg.enabled);
+      setSensitiveMaskLabelState(cfg.label);
+    });
   }, [db]);
 
   const [copilotPersonality, setCopilotPersonalityState] =
@@ -326,6 +336,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
     hapticLight();
     setCopilotTtsEnabledState(val);
     await setCopilotTtsEnabled(db, val);
+  };
+
+  const handleToggleSensitiveMask = async (val: boolean) => {
+    hapticLight();
+    setSensitiveMaskEnabledState(val);
+    await setSensitiveMaskEnabled(db, val);
+  };
+
+  const handleSaveSensitiveMaskLabel = async () => {
+    const finalLabel = sensitiveMaskLabel.trim() || DEFAULT_SENSITIVE_MASK_LABEL;
+    setSensitiveMaskLabelState(finalLabel);
+    await setSensitiveMaskLabel(db, finalLabel);
+    hapticSuccess();
+    showAlert('Đã lưu', `Các món đồ nhạy cảm khi quét AI sẽ tự động đổi thành "${finalLabel}".`);
   };
 
   const handleToggleSmartPayee = async (val: boolean) => {
@@ -1384,6 +1408,76 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) =>
                     trackColor={{ false: '#D1D5DB', true: '#86EFAC' }}
                     thumbColor={copilotTtsEnabled ? '#15803D' : '#9CA3AF'}
                   />
+                </View>
+
+                {/* Divider */}
+                <View style={{ height: 1.5, backgroundColor: '#E5E7EB', marginVertical: 14 }} />
+
+                {/* Sensitive Adult Items Masking Setting */}
+                <View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <View style={{ flex: 1, marginRight: 12 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Ionicons name="eye-off-outline" size={17} color="#000000" />
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: '#000000' }}>
+                          Ẩn tên món đồ nhạy cảm (AI)
+                        </Text>
+                      </View>
+                      <Text style={{ fontSize: 11, color: '#6B7280', marginTop: 3, lineHeight: 15 }}>
+                        Khi quét hóa đơn hoặc sao kê bằng AI, tự động đổi tên các sản phẩm người lớn/nhạy cảm thành tên thay thế bên dưới.
+                      </Text>
+                    </View>
+
+                    <Switch
+                      value={sensitiveMaskEnabled}
+                      onValueChange={handleToggleSensitiveMask}
+                      trackColor={{ false: '#D1D5DB', true: '#86EFAC' }}
+                      thumbColor={sensitiveMaskEnabled ? '#15803D' : '#9CA3AF'}
+                    />
+                  </View>
+
+                  {sensitiveMaskEnabled && (
+                    <View style={{ marginTop: 10 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#374151', marginBottom: 6 }}>
+                        TÊN THAY THẾ KHI HIỂN THỊ
+                      </Text>
+                      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                        <TextInput
+                          style={{
+                            flex: 1,
+                            backgroundColor: '#FFFFFF',
+                            borderWidth: 1.5,
+                            borderColor: '#000000',
+                            borderRadius: 10,
+                            paddingHorizontal: 10,
+                            paddingVertical: 8,
+                            fontSize: 13,
+                            fontWeight: '700',
+                            color: '#000000',
+                          }}
+                          value={sensitiveMaskLabel}
+                          onChangeText={setSensitiveMaskLabelState}
+                          placeholder={DEFAULT_SENSITIVE_MASK_LABEL}
+                          placeholderTextColor="#9CA3AF"
+                        />
+                        <Pressable
+                          style={{
+                            backgroundColor: '#FDE047',
+                            borderWidth: 1.5,
+                            borderColor: '#000000',
+                            borderRadius: 10,
+                            paddingHorizontal: 14,
+                            paddingVertical: 9,
+                          }}
+                          onPress={handleSaveSensitiveMaskLabel}
+                        >
+                          <Text style={{ fontSize: 12, fontWeight: '900', color: '#000000' }}>
+                            Lưu
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  )}
                 </View>
 
                 {/* Divider */}

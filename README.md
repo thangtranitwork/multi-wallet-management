@@ -1,4 +1,4 @@
-# MultiWallet (v1.3.7) - Personal Finance & Multi-Source Wallet Management
+# MultiWallet (v1.3.9(1)) - Personal Finance & Multi-Source Wallet Management
 
 A modern, offline-first mobile application built with **React Native (Expo SDK 57)**, **TypeScript**, and **Expo SQLite**, designed with a clean, tactile Neo-Brutalist design system.
 
@@ -13,7 +13,8 @@ MultiWallet provides complete control over personal finances, multiple wallet so
 - **Multi-Account Tracking**: Cash, Bank Accounts, E-Wallets (MoMo, ZaloPay), Savings funds, and Credit Cards / SPayLater.
 - **Credit Card Billing Cycles**: Configurable monthly statement closing and payment due dates with automated repayment scheduling.
 - **Installment Engine**: Single-period deferral or multi-term installments with fee support, historical settled term imports, and 1-tap debt repayment transfers.
-- **Smart Balance Adjustments**: Direct wallet balance reconciliation with optional inclusion in monthly statistics.
+- **Monthly Credit Statement & Planned Expenses**: Filter planned expenses by credit wallet and month, settle an entire monthly statement in 1 tap, and auto-clear pending credit plans on full card payoff.
+- **Smart Balance Adjustments**: Direct wallet balance reconciliation (with positive-debt input for credit cards) and optional inclusion in monthly statistics.
 
 ### 2. Debt Ledger, Smart VietQR & Invoicing
 
@@ -35,6 +36,7 @@ MultiWallet provides complete control over personal finances, multiple wallet so
 ### 4. Gemini AI Financial Copilot & Vision Scanner
 
 - **Multimodal Bill & Receipt OCR**: Extracts line items, unit prices, shipping fees, service charges, discounts, and group member orders (ShopeeFood, GrabFood).
+- **Idempotent Statement Import**: Multi-image OCR for monthly credit/SPayLater statements with automatic duplicate detection by wallet, month, amount, installment term, and fuzzy title matching.
 - **Conversational Financial Copilot**: Supports multi-turn dialogue, voice input (Vietnamese TTS/STT), quick balance adjustments, batch transaction logging, and financial Q&A.
 - **Smart Payee Mapping**: Automatically learns recipient names and bank accounts to auto-fill transaction notes and categories on repeat transfers.
 - **Cross-App Share Intent**: Share payment receipts or screenshots directly from banking apps into MultiWallet to trigger instant OCR logging.
@@ -44,6 +46,7 @@ MultiWallet provides complete control over personal finances, multiple wallet so
 - **Offline-First & Local Storage**: 100% of financial transactions, wallets, balances, and debts are stored strictly on-device in SQLite.
 - **Salted PIN Hashing & Biometrics**: PIN codes are hashed using salted SHA-256 with constant-time verification. Support for hardware fingerprint biometrics with secure overlay protection.
 - **Encrypted Credentials**: Cloud tokens and API keys are protected; sensitive values are automatically redacted from error logs.
+- **Sensitive Item Privacy Masking**: Optional AI rule in Settings to automatically replace sensitive/adult item names with a custom user-defined label during receipt and statement scanning.
 - **Transparent Cloud Integrations (Optional)**:
   - *Google Drive*: Private OAuth backup to user's Google Drive app data storage with encrypted tokens and automatic refresh.
   - *Google Gemini AI*: Calls Gemini API with the receipt image or text prompt only when OCR or Copilot is actively used.

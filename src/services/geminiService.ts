@@ -21,7 +21,11 @@ import { encryptToken, decryptToken } from '../utils/tokenStorage';
 export const GEMINI_SETTING_KEYS = {
   API_KEY: 'gemini_api_key',
   PREFERRED_MODEL: 'gemini_preferred_model',
+  SENSITIVE_MASK_ENABLED: 'ai_sensitive_mask_enabled',
+  SENSITIVE_MASK_LABEL: 'ai_sensitive_mask_label',
 };
+
+export const DEFAULT_SENSITIVE_MASK_LABEL = 'Đồ cá nhân';
 
 export const GEMINI_MODELS = [
   'gemini-2.0-flash',
@@ -160,6 +164,58 @@ export async function savePreferredGeminiModel(
   model: string
 ): Promise<void> {
   await setAppSetting(db, GEMINI_SETTING_KEYS.PREFERRED_MODEL, model.trim());
+}
+
+export async function getSensitiveMaskConfig(
+  db: SQLite.SQLiteDatabase
+): Promise<{ enabled: boolean; label: string }> {
+  const enabledStr = await getAppSetting(
+    db,
+    GEMINI_SETTING_KEYS.SENSITIVE_MASK_ENABLED,
+    'false'
+  );
+  const label = await getAppSetting(
+    db,
+    GEMINI_SETTING_KEYS.SENSITIVE_MASK_LABEL,
+    DEFAULT_SENSITIVE_MASK_LABEL
+  );
+  return {
+    enabled: enabledStr === 'true',
+    label: label.trim() || DEFAULT_SENSITIVE_MASK_LABEL,
+  };
+}
+
+export async function setSensitiveMaskEnabled(
+  db: SQLite.SQLiteDatabase,
+  enabled: boolean
+): Promise<void> {
+  await setAppSetting(
+    db,
+    GEMINI_SETTING_KEYS.SENSITIVE_MASK_ENABLED,
+    enabled ? 'true' : 'false'
+  );
+}
+
+export async function setSensitiveMaskLabel(
+  db: SQLite.SQLiteDatabase,
+  label: string
+): Promise<void> {
+  await setAppSetting(
+    db,
+    GEMINI_SETTING_KEYS.SENSITIVE_MASK_LABEL,
+    label.trim() || DEFAULT_SENSITIVE_MASK_LABEL
+  );
+}
+
+export function buildSensitiveMaskPromptInstruction(config: {
+  enabled: boolean;
+  label: string;
+}): string {
+  if (!config.enabled) return '';
+  const safeLabel = (config.label || DEFAULT_SENSITIVE_MASK_LABEL).trim();
+  return `\nQUY TẮC ẨN TÊN MÓN ĐỒ NHẠY CẢM (BẮT BUỘC):
+- Nếu phát hiện bất kỳ sản phẩm người lớn, nhạy cảm hoặc tế nhị (ví dụ: bao cao su, gel bôi trơn, đồ chơi tình dục, thuốc sinh lý, đồ lót nhạy cảm...) trong ảnh, HÃY TỰ ĐỘNG THAY THẾ tên sản phẩm/món hàng/ghi chú đó thành chính xác chuỗi: "${safeLabel}".
+- Giữ nguyên số tiền và kỳ trả góp [k/N] (nếu có), chỉ thay đổi phần tên hiển thị thành "${safeLabel}".`;
 }
 
 /**
@@ -727,6 +783,9 @@ ${wallets
     throw new Error('Không thể đọc dữ liệu ảnh. Vui lòng thử chụp hoặc chọn lại.');
   }
 
+  const maskConfig = await getSensitiveMaskConfig(db);
+  const maskInstruction = buildSensitiveMaskPromptInstruction(maskConfig);
+
   const promptText = `Bạn là một trợ lý tài chính và kế toán AI thông minh, sở hữu khả năng thị giác máy tính chuẩn xác.
 Nhiệm vụ của bạn là xem xét kỹ lưỡng ${imageParts.length} hình ảnh do người dùng tải lên và trích xuất thông tin chi tiêu chi tiết dưới dạng JSON chuẩn.
 
@@ -857,7 +916,7 @@ HÃY TRẢ VỀ ĐÚNG ĐỊNH DẠNG JSON SAU (TUYỆT ĐỐI KHÔNG KÈM TEXT 
 
 LƯU Ý QUAN TRỌNG:
 - Nếu có nhiều ảnh, hãy kết hợp thông tin từ tất cả các ảnh để trích xuất đầy đủ nhất.
-- Tuyệt đối chỉ trả về đối tượng JSON hợp lệ, không chứa bất kỳ văn bản giải thích nào ngoài JSON.`;
+- Tuyệt đối chỉ trả về đối tượng JSON hợp lệ, không chứa bất kỳ văn bản giải thích nào ngoài JSON.${maskInstruction}`;
 
   const requestBody = {
     contents: [
