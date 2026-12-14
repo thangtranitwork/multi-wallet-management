@@ -35,6 +35,8 @@ export const TransactionsScreen: React.FC = () => {
     toggleHideBalance,
     activeWalletFilter,
     setActiveWalletFilter,
+    activeDateFilter,
+    setActiveDateFilter,
     refreshData,
     removeTransaction,
   } = useWallet();
@@ -79,6 +81,8 @@ export const TransactionsScreen: React.FC = () => {
         walletId: activeWalletFilter,
         type: selectedTypeFilter,
         searchQuery: debouncedSearch,
+        startDate: activeDateFilter ? dayjs(activeDateFilter).startOf('day').toISOString() : null,
+        endDate: activeDateFilter ? dayjs(activeDateFilter).endOf('day').toISOString() : null,
         limit: PAGE_SIZE,
         offset: 0,
       };
@@ -96,7 +100,7 @@ export const TransactionsScreen: React.FC = () => {
     } finally {
       setIsLoadingFirstPage(false);
     }
-  }, [db, activeWalletFilter, selectedTypeFilter, debouncedSearch]);
+  }, [db, activeWalletFilter, activeDateFilter, selectedTypeFilter, debouncedSearch]);
 
   // Reload when filters change or when global transactions change
   useEffect(() => {
@@ -113,6 +117,8 @@ export const TransactionsScreen: React.FC = () => {
         walletId: activeWalletFilter,
         type: selectedTypeFilter,
         searchQuery: debouncedSearch,
+        startDate: activeDateFilter ? dayjs(activeDateFilter).startOf('day').toISOString() : null,
+        endDate: activeDateFilter ? dayjs(activeDateFilter).endOf('day').toISOString() : null,
         limit: PAGE_SIZE,
         offset: nextOffset,
       };
@@ -333,6 +339,31 @@ export const TransactionsScreen: React.FC = () => {
           style={{ flex: 1 }}
         />
       </View>
+
+      {activeDateFilter && (
+        <View style={{ paddingHorizontal: 20, marginBottom: 8, flexDirection: 'row' }}>
+          <Pressable
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              backgroundColor: '#FDE047',
+              borderWidth: 1.5,
+              borderColor: '#000000',
+              borderRadius: 10,
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+            }}
+            onPress={() => setActiveDateFilter(null)}
+          >
+            <Ionicons name="calendar-outline" size={14} color="#000000" />
+            <Text style={{ fontSize: 12, fontWeight: '800', color: '#000000' }}>
+              Ngày {dayjs(activeDateFilter).format('DD/MM/YYYY')}
+            </Text>
+            <Ionicons name="close-circle" size={15} color="#000000" />
+          </Pressable>
+        </View>
+      )}
 
       {/* Transactions Infinite Scroll List */}
       <FlatList

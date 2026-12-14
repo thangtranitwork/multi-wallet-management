@@ -61,11 +61,11 @@ describe('statementImportService', () => {
     expect(deduped.map((i) => i.amount)).toEqual([240449, 56365]);
   });
 
-  it('computes default due date in next month clamped to month length', () => {
-    expect(computeDefaultStatementDueDate('2026-11', 10)).toBe('2026-12-10');
-    expect(computeDefaultStatementDueDate('2026-12', 14, 14)).toBe('2027-01-14');
-    expect(computeDefaultStatementDueDate('2026-01', 31)).toBe('2026-02-28');
-    expect(computeDefaultStatementDueDate('2026-11', null, 14)).toBe('2026-12-14');
+  it('computes default planned date using statement_day of next month (fallback due_day)', () => {
+    expect(computeDefaultStatementDueDate('2026-11', 30, 14)).toBe('2026-12-14');
+    expect(computeDefaultStatementDueDate('2026-12', 30, 14)).toBe('2027-01-14');
+    expect(computeDefaultStatementDueDate('2026-11', 10, null)).toBe('2026-12-10');
+    expect(computeDefaultStatementDueDate('2026-01', null, 31)).toBe('2026-02-28');
     expect(computeDefaultStatementDueDate('2026-11', null, null)).toBe('2026-12-31');
   });
 

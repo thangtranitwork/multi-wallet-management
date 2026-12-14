@@ -20,6 +20,7 @@ import { hapticLight, hapticMedium, hapticSuccess, hapticError } from '../utils/
 import * as queries from '../database/queries';
 import { TransactionDetailModal } from './TransactionDetailModal';
 import { StatementImportModal } from './StatementImportModal';
+import { NeoDropdown, DropdownOption } from './NeoDropdown';
 
 export type DateFilterType =
   | 'all'
@@ -64,6 +65,7 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
   const [walletScopeFilter, setWalletScopeFilter] = useState<'all' | 'regular' | string>('all');
   const [monthFilter, setMonthFilter] = useState<'all' | string>('all');
   const [importModalVisible, setImportModalVisible] = useState(false);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
   // Lọc ngày
   const [dateFilter, setDateFilter] = useState<DateFilterType>('all');
@@ -148,6 +150,43 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
     }
     return Array.from(set).sort();
   }, [plannedExpenses]);
+
+  const walletScopeOptions = useMemo<DropdownOption[]>(() => {
+    return [
+      { id: 'all', label: 'Tất cả nguồn', icon: 'layers-outline' },
+      { id: 'regular', label: 'Dự chi thường', icon: 'wallet-outline' },
+      ...creditWallets.map(cw => ({
+        id: cw.id,
+        label: cw.name,
+        icon: 'card-outline',
+        color: cw.color,
+      })),
+    ];
+  }, [creditWallets]);
+
+  const monthFilterOptions = useMemo<DropdownOption[]>(() => {
+    return [
+      { id: 'all', label: 'Mọi tháng', icon: 'calendar-outline' },
+      ...availableMonths.map(m => ({
+        id: m,
+        label: `Tháng ${dayjs(`${m}-01`).format('MM/YYYY')}`,
+        icon: 'calendar-number-outline',
+      })),
+    ];
+  }, [availableMonths]);
+
+  const selectedWalletScopeLabel = useMemo(() => {
+    return (
+      walletScopeOptions.find(o => o.id === walletScopeFilter)?.label ||
+      'Tất cả nguồn'
+    );
+  }, [walletScopeOptions, walletScopeFilter]);
+
+  const selectedMonthLabel = useMemo(() => {
+    return (
+      monthFilterOptions.find(o => o.id === monthFilter)?.label || 'Mọi tháng'
+    );
+  }, [monthFilterOptions, monthFilter]);
 
   // Lọc danh sách theo tab, ví tín dụng, tháng VÀ lọc theo ngày
   const filteredExpenses = useMemo(() => {
@@ -835,7 +874,6 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
                 }}
               >
                 <Ionicons name="scan-outline" size={16} color="#000000" />
-                <Text style={styles.importHeaderBtnText}>Sao kê</Text>
               </Pressable>
 
               <Pressable
@@ -843,7 +881,7 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
                 onPress={handleOpenAddForm}
               >
                 <View style={styles.addBtnInner}>
-                  <Ionicons name="add" size={18} color="#000000" />
+                  <Ionicons name="add" size={17} color="#000000" />
                   <Text style={styles.addBtnText}>Thêm</Text>
                 </View>
               </Pressable>
@@ -928,7 +966,7 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
                   activeTab === 'pending' && styles.filterTabTextActive,
                 ]}
               >
-                Chờ chi ({pendingCount})
+                Chờ chi
               </Text>
             </Pressable>
 
@@ -948,7 +986,7 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
                   activeTab === 'executed' && styles.filterTabTextActive,
                 ]}
               >
-                Đã chi ({executedCount})
+                Đã chi
               </Text>
             </Pressable>
 
@@ -968,114 +1006,51 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
                   activeTab === 'all' && styles.filterTabTextActive,
                 ]}
               >
-                Tất cả ({plannedExpenses.length})
+                Tất cả
               </Text>
             </Pressable>
           </View>
 
-          {/* Credit Wallet Scope & Month Filter */}
+          {/* Credit Wallet Scope & Month Selectors */}
           {(creditWallets.length > 0 || availableMonths.length > 0) && (
             <View style={{ marginBottom: 10 }}>
-              {creditWallets.length > 0 && (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.dateFilterScroll}
-                  contentContainerStyle={styles.dateFilterContent}
-                >
-                  {[
-                    { key: 'all', label: 'Tất cả nguồn' },
-                    { key: 'regular', label: 'Dự chi thường' },
-                    ...creditWallets.map(cw => ({ key: cw.id, label: cw.name, isCredit: true })),
-                  ].map((chip: any) => {
-                    const isActive = walletScopeFilter === chip.key;
-                    return (
-                      <Pressable
-                        key={chip.key}
-                        style={[
-                          styles.dateFilterPill,
-                          isActive && styles.dateFilterPillActive,
-                        ]}
-                        onPress={() => {
-                          hapticLight();
-                          setWalletScopeFilter(chip.key);
-                        }}
-                      >
-                        {chip.isCredit && (
-                          <Ionicons
-                            name="card-outline"
-                            size={12}
-                            color="#000000"
-                            style={{ marginRight: 4 }}
-                          />
-                        )}
-                        <Text
-                          style={[
-                            styles.dateFilterPillText,
-                            isActive && styles.dateFilterPillTextActive,
-                          ]}
-                        >
-                          {chip.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              )}
-
-              {availableMonths.length > 0 && (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.dateFilterScroll}
-                  contentContainerStyle={styles.dateFilterContent}
-                >
-                  <Pressable
-                    style={[
-                      styles.dateFilterPill,
-                      monthFilter === 'all' && styles.dateFilterPillActive,
-                    ]}
-                    onPress={() => {
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {creditWallets.length > 0 && (
+                  <NeoDropdown
+                    title="Chọn nguồn dự chi"
+                    triggerLabel={selectedWalletScopeLabel}
+                    triggerIcon={
+                      walletScopeFilter !== 'all' && walletScopeFilter !== 'regular'
+                        ? 'card-outline'
+                        : 'layers-outline'
+                    }
+                    isActive={walletScopeFilter !== 'all'}
+                    options={walletScopeOptions}
+                    selectedValue={walletScopeFilter}
+                    onSelect={(val) => {
                       hapticLight();
-                      setMonthFilter('all');
+                      setWalletScopeFilter(val || 'all');
                     }}
-                  >
-                    <Text
-                      style={[
-                        styles.dateFilterPillText,
-                        monthFilter === 'all' && styles.dateFilterPillTextActive,
-                      ]}
-                    >
-                      Mọi tháng
-                    </Text>
-                  </Pressable>
-                  {availableMonths.map(m => {
-                    const isActive = monthFilter === m;
-                    return (
-                      <Pressable
-                        key={m}
-                        style={[
-                          styles.dateFilterPill,
-                          isActive && styles.dateFilterPillActive,
-                        ]}
-                        onPress={() => {
-                          hapticLight();
-                          setMonthFilter(m);
-                        }}
-                      >
-                        <Text
-                          style={[
-                            styles.dateFilterPillText,
-                            isActive && styles.dateFilterPillTextActive,
-                          ]}
-                        >
-                          Tháng {dayjs(`${m}-01`).format('MM/YYYY')}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              )}
+                    style={{ flex: 1 }}
+                  />
+                )}
+
+                {availableMonths.length > 0 && (
+                  <NeoDropdown
+                    title="Chọn tháng dự chi"
+                    triggerLabel={selectedMonthLabel}
+                    triggerIcon="calendar-outline"
+                    isActive={monthFilter !== 'all'}
+                    options={monthFilterOptions}
+                    selectedValue={monthFilter}
+                    onSelect={(val) => {
+                      hapticLight();
+                      setMonthFilter(val || 'all');
+                    }}
+                    style={{ flex: 1 }}
+                  />
+                )}
+              </View>
 
               {(() => {
                 if (walletScopeFilter === 'all' || walletScopeFilter === 'regular') return null;
@@ -1098,7 +1073,7 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
                           : ' • Tất cả các kỳ'}
                       </Text>
                       <Text style={styles.creditPeriodAmount}>
-                        Cần trả: {isBalanceHidden ? '•••••• ₫' : formatVND(totalCreditPending)} ({pendingCreditItems.length} khoản)
+                        Cần trả: {isBalanceHidden ? '•••••• ₫' : formatVND(totalCreditPending)}
                       </Text>
                     </View>
                     <Pressable
@@ -1119,94 +1094,115 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
             </View>
           )}
 
-          {/* Search Input Bar */}
-          <View style={styles.searchBar}>
-            <View style={styles.searchInner}>
-              <Ionicons name="search-outline" size={16} color="#000000" />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Tìm theo tiêu đề, ghi chú, danh mục, ví..."
-                placeholderTextColor="#6B7280"
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-              />
-              {searchQuery ? (
-                <Pressable
-                  onPress={() => {
-                    hapticLight();
-                    setSearchQuery('');
-                  }}
-                  hitSlop={8}
-                >
-                  <Ionicons name="close-circle" size={17} color="#6B7280" />
-                </Pressable>
-              ) : null}
+          {/* Search Input + Advanced Filter Toggle */}
+          <View style={styles.searchFilterRow}>
+            <View style={[styles.searchBar, { flex: 1, marginBottom: 0 }]}>
+              <View style={styles.searchInner}>
+                <Ionicons name="search-outline" size={16} color="#000000" />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Tìm tiêu đề, ghi chú, ví..."
+                  placeholderTextColor="#6B7280"
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                />
+                {searchQuery ? (
+                  <Pressable
+                    onPress={() => {
+                      hapticLight();
+                      setSearchQuery('');
+                    }}
+                    hitSlop={8}
+                  >
+                    <Ionicons name="close-circle" size={17} color="#6B7280" />
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
+
+            <Pressable
+              style={[
+                styles.advFilterBtn,
+                (showAdvancedFilters || dateFilter !== 'all' || exactAmountFilter !== null) &&
+                  styles.advFilterBtnActive,
+              ]}
+              onPress={() => {
+                hapticLight();
+                setShowAdvancedFilters(prev => !prev);
+              }}
+            >
+              <Ionicons name="options-outline" size={18} color="#000000" />
+              {(dateFilter !== 'all' || exactAmountFilter !== null) && (
+                <View style={styles.advFilterDot} />
+              )}
+            </Pressable>
           </View>
 
-          {/* Date Filter Pills (Tháng này & Tháng sau ưu tiên lên đầu) */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.dateFilterScroll}
-            contentContainerStyle={styles.dateFilterContent}
-          >
-            {[
-              { key: 'this_month', label: 'Tháng này', count: dateCounts.this_month },
-              { key: 'next_month', label: 'Tháng sau', count: dateCounts.next_month },
-              { key: 'all', label: 'Tất cả ngày', count: dateCounts.all },
-              { key: 'overdue', label: 'Quá hạn', count: dateCounts.overdue, isAlert: dateCounts.overdue > 0 },
-              { key: 'today', label: 'Hôm nay', count: dateCounts.today },
-              { key: 'this_week', label: 'Tuần này', count: dateCounts.this_week },
-            ].map(pill => {
-              const isActive = dateFilter === pill.key;
-              return (
-                <Pressable
-                  key={pill.key}
-                  style={[
-                    styles.dateFilterPill,
-                    isActive && styles.dateFilterPillActive,
-                    pill.isAlert && !isActive && styles.dateFilterPillAlert,
-                  ]}
-                  onPress={() => {
-                    hapticLight();
-                    setDateFilter(pill.key as DateFilterType);
-                  }}
-                >
-                  {pill.isAlert && (
-                    <Ionicons
-                      name="alert-circle"
-                      size={13}
-                      color={isActive ? '#000000' : '#DC2626'}
-                      style={{ marginRight: 3 }}
-                    />
-                  )}
-                  <Text
-                    style={[
-                      styles.dateFilterPillText,
-                      isActive && styles.dateFilterPillTextActive,
-                      pill.isAlert && !isActive && styles.dateFilterPillTextAlert,
-                    ]}
-                  >
-                    {pill.label} {pill.count !== undefined ? `(${pill.count})` : ''}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          {showAdvancedFilters && (
+            <View style={{ marginTop: 10 }}>
+              {/* Date Filter Pills */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.dateFilterScroll}
+                contentContainerStyle={styles.dateFilterContent}
+              >
+                {[
+                  { key: 'all', label: 'Tất cả ngày' },
+                  { key: 'overdue', label: 'Quá hạn', isAlert: dateCounts.overdue > 0 },
+                  { key: 'today', label: 'Hôm nay' },
+                  { key: 'this_week', label: 'Tuần này' },
+                  { key: 'this_month', label: 'Tháng này' },
+                  { key: 'next_month', label: 'Tháng sau' },
+                ].map(pill => {
+                  const isActive = dateFilter === pill.key;
+                  return (
+                    <Pressable
+                      key={pill.key}
+                      style={[
+                        styles.dateFilterPill,
+                        isActive && styles.dateFilterPillActive,
+                        pill.isAlert && !isActive && styles.dateFilterPillAlert,
+                      ]}
+                      onPress={() => {
+                        hapticLight();
+                        setDateFilter(pill.key as DateFilterType);
+                      }}
+                    >
+                      {pill.isAlert && (
+                        <Ionicons
+                          name="alert-circle"
+                          size={13}
+                          color={isActive ? '#000000' : '#DC2626'}
+                          style={{ marginRight: 3 }}
+                        />
+                      )}
+                      <Text
+                        style={[
+                          styles.dateFilterPillText,
+                          isActive && styles.dateFilterPillTextActive,
+                          pill.isAlert && !isActive && styles.dateFilterPillTextAlert,
+                        ]}
+                      >
+                        {pill.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
 
-          {/* Exact Amount Filter Bar */}
-          <View style={styles.exactAmountBar}>
-            <View style={styles.exactAmountInner}>
-              <Ionicons name="calculator-outline" size={16} color="#000000" />
-              <TextInput
-                style={styles.exactAmountInput}
-                placeholder="Lọc số tiền chính xác (vd: 200.000)..."
-                placeholderTextColor="#6B7280"
-                keyboardType="numeric"
-                value={exactAmountInput}
-                onChangeText={handleExactAmountChange}
-              />
+              {/* Exact Amount Filter Bar */}
+              <View style={styles.exactAmountBar}>
+                <View style={styles.exactAmountInner}>
+                  <Ionicons name="calculator-outline" size={16} color="#000000" />
+                  <TextInput
+                    style={styles.exactAmountInput}
+                    placeholder="Lọc số tiền chính xác..."
+                    placeholderTextColor="#6B7280"
+                    keyboardType="numeric"
+                    value={exactAmountInput}
+                    onChangeText={handleExactAmountChange}
+                  />
               {exactAmountFilter !== null ? (
                 <Pressable
                   onPress={() => {
@@ -1221,6 +1217,8 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
               ) : null}
             </View>
           </View>
+            </View>
+          )}
 
           {/* Card Thống Kê Kết Quả Lọc */}
           <View style={styles.statsCardShadow}>
@@ -2316,14 +2314,14 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '900',
     color: '#000000',
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   addBtnShadow: {
     backgroundColor: '#000000',
@@ -3171,16 +3169,17 @@ const styles = StyleSheet.create({
 
   // Date Filter Pills
   dateFilterScroll: {
-    marginBottom: 12,
+    marginBottom: 8,
   },
   dateFilterContent: {
     gap: 8,
+    paddingHorizontal: 2,
   },
   dateFilterPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1.5,
     borderColor: '#D1D5DB',
@@ -3629,5 +3628,34 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
     color: '#FDE047',
+  },
+  searchFilterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 10,
+  },
+  advFilterBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#000000',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  advFilterBtnActive: {
+    backgroundColor: '#FDE047',
+  },
+  advFilterDot: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#DC2626',
   },
 });

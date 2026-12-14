@@ -1,4 +1,4 @@
-# MultiWallet (v1.3.9(1)) - Personal Finance & Multi-Source Wallet Management
+# MultiWallet (v1.4.0) - Personal Finance & Multi-Source Wallet Management
 
 A modern, offline-first mobile application built with **React Native (Expo SDK 57)**, **TypeScript**, and **Expo SQLite**, designed with a clean, tactile Neo-Brutalist design system.
 
@@ -14,6 +14,7 @@ MultiWallet provides complete control over personal finances, multiple wallet so
 - **Credit Card Billing Cycles**: Configurable monthly statement closing and payment due dates with automated repayment scheduling.
 - **Installment Engine**: Single-period deferral or multi-term installments with fee support, historical settled term imports, and 1-tap debt repayment transfers.
 - **Monthly Credit Statement & Planned Expenses**: Filter planned expenses by credit wallet and month, settle an entire monthly statement in 1 tap, and auto-clear pending credit plans on full card payoff.
+- **Dashboard Cashflow Calendar & Multi-Month Analytics**: Interactive monthly calendar on the Dashboard showing compact daily income/expense with 1-tap drill-down to daily transactions, plus a multi-month comparison bar chart in Analytics.
 - **Smart Balance Adjustments**: Direct wallet balance reconciliation (with positive-debt input for credit cards) and optional inclusion in monthly statistics.
 
 ### 2. Debt Ledger, Smart VietQR & Invoicing

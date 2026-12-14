@@ -343,7 +343,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
 
               {/* 2. Chọn ảnh sao kê */}
               <Text style={[styles.sectionLabel, { marginTop: 14 }]}>
-                2. CHỌN ẢNH SAO KÊ (CÓ THỂ CHỌN NHIỀU ẢNH) *
+                2. CHỌN ẢNH SAO KÊ *
               </Text>
               <View style={styles.imageActionsRow}>
                 <Pressable style={styles.pickImageBtn} onPress={handlePickImages}>
@@ -396,7 +396,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
               {hasScanned && (
                 <View style={{ marginTop: 16 }}>
                   <Text style={styles.sectionLabel}>
-                    3. NGÀY DỰ CHI / ĐẾN HẠN THANH TOÁN (YYYY-MM-DD)
+                    3. NGÀY DỰ CHI
                   </Text>
                   <View style={styles.dateRow}>
                     <Ionicons name="calendar-outline" size={18} color="#000000" />
@@ -433,19 +433,19 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                     >
                       <Text style={styles.dateQuickChipText}>+1 tháng</Text>
                     </Pressable>
-                    {(selectedWallet?.due_day || selectedWallet?.statement_day) && (
+                    {(selectedWallet?.statement_day || selectedWallet?.due_day) && (
                       <Pressable
                         style={styles.dateQuickChip}
                         onPress={() => {
                           hapticLight();
-                          const prefDay = selectedWallet.due_day || selectedWallet.statement_day || 1;
+                          const prefDay = selectedWallet.statement_day || selectedWallet.due_day || 1;
                           const cur = dayjs(targetDate).isValid() ? dayjs(targetDate) : dayjs();
                           const clamped = Math.min(prefDay, cur.daysInMonth());
                           setTargetDate(cur.date(clamped).format('YYYY-MM-DD'));
                         }}
                       >
                         <Text style={styles.dateQuickChipText}>
-                          Ngày {selectedWallet.due_day || selectedWallet.statement_day}
+                          Ngày sao kê {selectedWallet.statement_day || selectedWallet.due_day}
                         </Text>
                       </Pressable>
                     )}
@@ -481,8 +481,8 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
 
                   {matchedItems.length > 0 && (
                     <View style={styles.listHeaderRow}>
-                      <Text style={styles.listHeaderTitle}>
-                        DANH SÁCH ĐỐI CHIẾU ({selectedItems.length} ĐƯỢC CHỌN)
+                      <Text style={[styles.listHeaderTitle, { flex: 1, marginRight: 10 }]}>
+                        DANH SÁCH ĐỐI CHIẾU
                       </Text>
                       <Pressable onPress={handleSelectAllNew}>
                         <Text style={styles.selectNewLink}>Chỉ chọn khoản mới</Text>

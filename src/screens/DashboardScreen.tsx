@@ -13,10 +13,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import dayjs from 'dayjs';
 import { useWallet } from '../context/WalletContext';
-import { WalletCard } from '../components/WalletCard';
-import { TransactionItem } from '../components/TransactionItem';
 import { QuickAddModal } from '../components/QuickAddModal';
 import { WalletModal } from '../components/WalletModal';
+import { SpendingCalendarCard } from '../components/SpendingCalendarCard';
 import { PlannedExpensesModal } from '../components/PlannedExpensesModal';
 import { SplitTransactionModal } from '../components/SplitTransactionModal';
 import { TransactionDetailModal } from '../components/TransactionDetailModal';
@@ -50,6 +49,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
     totalPendingPlanned,
     totalAllPendingPlanned,
     safeToSpendBalance,
+    setActiveDateFilter,
   } = useWallet();
 
   const [quickAddVisible, setQuickAddVisible] = useState(false);
@@ -391,110 +391,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
           </View>
         </Pressable>
 
-        {/* Section: My Collections / Nguồn Tiền Của Tôi (Lưới 2 cột các thẻ Folder Tab y như ảnh của Ngài) */}
-        <View style={styles.sectionContainer}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionTitleGroup}>
-              <Text style={styles.sectionTitle}>Nguồn tiền của tôi</Text>
-              <View style={styles.countBadge}>
-                <Text style={styles.countBadgeText}>{wallets.length} ví</Text>
-              </View>
-            </View>
-
-            <Pressable
-              style={styles.addWalletSmallBtn}
-              onPress={() => setWalletModalVisible(true)}
-            >
-              <Ionicons name="add" size={16} color="#000000" />
-              <Text style={styles.addWalletSmallText}>Thêm ví</Text>
-            </Pressable>
-          </View>
-
-          {/* Wallets Grid or Empty State */}
-          {wallets.length === 0 ? (
-            <View style={styles.emptyWalletsCardShadow}>
-              <View style={styles.emptyWalletsCardInner}>
-                <View style={styles.emptyIconCircle}>
-                  <Ionicons name="wallet-outline" size={32} color="#000000" />
-                </View>
-                <Text style={styles.emptyTitle}>Chưa có nguồn tiền nào!</Text>
-                <Text style={styles.emptySub}>
-                  Ứng dụng hiện đang sạch 100% dữ liệu. Hãy chọn nhanh một nguồn tiền
-                  để khởi tạo ngay:
-                </Text>
-
-                <View style={styles.presetsGrid}>
-                  {[
-                    {
-                      name: 'Tiền mặt',
-                      type: 'cash' as const,
-                      color: THEME.primary,
-                      icon: 'cash-outline',
-                    },
-                    {
-                      name: 'Vietcombank',
-                      type: 'bank' as const,
-                      color: THEME.popBlue,
-                      icon: 'business-outline',
-                      bank_bin: '970436',
-                    },
-                    {
-                      name: 'Ví MoMo',
-                      type: 'e_wallet' as const,
-                      color: THEME.popPink,
-                      icon: 'phone-portrait-outline',
-                      bank_bin: '971025',
-                    },
-                    {
-                      name: 'Thẻ tín dụng',
-                      type: 'credit' as const,
-                      color: THEME.popYellow,
-                      icon: 'card-outline',
-                    },
-                  ].map((preset, idx) => (
-                    <Pressable
-                      key={idx}
-                      style={styles.presetItemShadow}
-                      onPress={() => handleQuickAddPreset(preset)}
-                    >
-                      <View
-                        style={[
-                          styles.presetItemInner,
-                          { backgroundColor: preset.color },
-                        ]}
-                      >
-                        <Ionicons
-                          name={preset.icon as any}
-                          size={18}
-                          color="#000000"
-                        />
-                        <Text style={styles.presetName} numberOfLines={1}>
-                          + {preset.name}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            </View>
-          ) : (
-            <View style={styles.walletsTwoColGrid}>
-              {wallets.map(w => (
-                <View key={w.id} style={styles.gridColHalf}>
-                  <WalletCard
-                    wallet={w}
-                    isBalanceHidden={isBalanceHidden}
-                    onPress={() => navigation.navigate('Wallets')}
-                    onAdjustPress={() => {
-                      setAdjustingWallet(w);
-                      setWalletModalVisible(true);
-                    }}
-                  />
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
+        {/* Section: Lịch Thu Chi Tháng */}
+        <SpendingCalendarCard
+          onSelectDate={dateStr => {
+            setActiveDateFilter(dateStr);
+            navigation.navigate('Transactions');
+          }}
+        />
 
         {/* Section: Sổ Nợ & Cho Vay (Hai Thẻ Folder Tab Tương Phản) */}
         <View style={styles.sectionContainer}>
@@ -590,38 +493,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ navigation }) 
               </View>
             </Pressable>
           </View>
-        </View>
-
-        {/* Section: Giao dịch gần đây */}
-        <View style={styles.sectionContainer}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Giao dịch gần đây</Text>
-            <Pressable onPress={() => navigation.navigate('Transactions')}>
-              <Text style={styles.seeAllText}>Xem tất cả →</Text>
-            </Pressable>
-          </View>
-
-          {recentTransactions.length === 0 ? (
-            <View style={styles.emptyTxCardShadow}>
-              <View style={styles.emptyTxCardInner}>
-                <Ionicons name="receipt-outline" size={30} color="#000000" />
-                <Text style={styles.emptyTxTitle}>Chưa có giao dịch nào</Text>
-                <Text style={styles.emptyTxSub}>
-                  Bấm nút (+) màu vàng để ghi lại khoản thu, chi hoặc nợ đầu tiên
-                </Text>
-              </View>
-            </View>
-          ) : (
-            recentTransactions.map(tx => (
-              <TransactionItem
-                key={tx.id}
-                transaction={tx}
-                isBalanceHidden={isBalanceHidden}
-                onPress={() => setSelectedDetailTx(tx)}
-                onDelete={() => setTxToDelete(tx)}
-              />
-            ))
-          )}
         </View>
 
         <View style={{ height: 100 }} />

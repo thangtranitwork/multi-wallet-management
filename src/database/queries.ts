@@ -171,6 +171,8 @@ export interface GetTransactionsOptions {
   walletId?: string | null;
   type?: string;
   searchQuery?: string;
+  startDate?: string | null;
+  endDate?: string | null;
   limit?: number;
   offset?: number;
 }
@@ -185,6 +187,16 @@ function buildTransactionFilterSql(options?: GetTransactionsOptions): {
   if (options?.walletId) {
     whereClause += ' AND (t.wallet_id = ? OR t.to_wallet_id = ?)';
     params.push(options.walletId, options.walletId);
+  }
+
+  if (options?.startDate) {
+    whereClause += ' AND t.transacted_at >= ?';
+    params.push(options.startDate);
+  }
+
+  if (options?.endDate) {
+    whereClause += ' AND t.transacted_at <= ?';
+    params.push(options.endDate);
   }
 
   if (options?.type && options.type !== 'all') {
@@ -2181,6 +2193,136 @@ export async function getPeriodComparison(
     },
     categories,
     spiked_categories: spikedCategories,
+  };
+}
+
+export async function getMonthlyDailyTotals(
+  db: SQLite.SQLiteDatabase,
+  yearMonth: string
+): Promise<Record<string, { income: number; expense: number }>> {
+  const base = dayjs(`${yearMonth}-01`);
+  if (!base.isValid()) return {};
+
+  const startIso = base.startOf('month').toISOString();
+  const endIso = base.endOf('month').toISOString();
+
+  const rows = await db.getAllAsync<{
+    type: 'income' | 'expense';
+    amount: number;
+    transacted_at: string;
+  }>(
+    `SELECT type, amount, transacted_at
+     FROM transactions
+     WHERE type IN ('income', 'expense')
+       AND transacted_at >= ?
+       AND transacted_at <= ?`,
+    [startIso, endIso]
+  );
+
+  const result: Record<string, { income: number; expense: number }> = {};
+  for (const row of rows) {
+    const dateKey = dayjs(row.transacted_at).format('YYYY-MM-DD');
+    if (!dateKey.startsWith(yearMonth)) continue;
+    if (!result[dateKey]) {
+      result[dateKey] = { income: 0, expense: 0 };
+    }
+    if (row.type === 'income') {
+      result[dateKey].income += Math.round(row.amount || 0);
+    } else {
+      result[dateKey].expense += Math.round(row.amount || 0);
+    }
+  }
+  return result;
+}
+
+export interface MultiMonthComparisonItem {
+  month: string; // YYYY-MM
+  label: string; // Tháng 10, Tháng 11...
+  income: number;
+  expense: number;
+  net: number;
+  expense_diff_percent: number | null;
+}
+
+export interface MultiMonthComparisonResult {
+  items: MultiMonthComparisonItem[];
+  totalIncome: number;
+  totalExpense: number;
+  avgExpense: number;
+  maxAmount: number;
+}
+
+export async function getMultiMonthComparison(
+  db: SQLite.SQLiteDatabase,
+  months: string[]
+): Promise<MultiMonthComparisonResult> {
+  const uniqueSorted = Array.from(
+    new Set(months.filter((m) => /^\d{4}-\d{2}$/.test(m)))
+  ).sort();
+
+  const years = new Set(uniqueSorted.map((m) => m.substring(0, 4)));
+  const includeYear = years.size > 1;
+
+  const items: MultiMonthComparisonItem[] = [];
+  let maxAmount = 0;
+  let totalIncome = 0;
+  let totalExpense = 0;
+
+  for (let i = 0; i < uniqueSorted.length; i++) {
+    const ym = uniqueSorted[i];
+    const base = dayjs(`${ym}-01`);
+    const startIso = base.startOf('month').toISOString();
+    const endIso = base.endOf('month').toISOString();
+
+    const incRes = await db.getFirstAsync<{ total: number | null }>(
+      `SELECT SUM(amount) as total FROM transactions WHERE type = 'income' AND transacted_at >= ? AND transacted_at <= ?`,
+      [startIso, endIso]
+    );
+    const expRes = await db.getFirstAsync<{ total: number | null }>(
+      `SELECT SUM(amount) as total FROM transactions WHERE type = 'expense' AND transacted_at >= ? AND transacted_at <= ?`,
+      [startIso, endIso]
+    );
+
+    const income = Math.round(incRes?.total || 0);
+    const expense = Math.round(expRes?.total || 0);
+    const net = income - expense;
+
+    let expenseDiffPercent: number | null = null;
+    if (i > 0) {
+      const prevExpense = items[i - 1].expense;
+      if (prevExpense > 0) {
+        expenseDiffPercent = Math.round(((expense - prevExpense) / prevExpense) * 100);
+      } else if (expense > 0) {
+        expenseDiffPercent = 100;
+      } else {
+        expenseDiffPercent = 0;
+      }
+    }
+
+    const monthNum = base.month() + 1;
+    const label = includeYear ? `Tháng ${monthNum}/${base.year()}` : `Tháng ${monthNum}`;
+
+    items.push({
+      month: ym,
+      label,
+      income,
+      expense,
+      net,
+      expense_diff_percent: expenseDiffPercent,
+    });
+
+    totalIncome += income;
+    totalExpense += expense;
+    if (income > maxAmount) maxAmount = income;
+    if (expense > maxAmount) maxAmount = expense;
+  }
+
+  return {
+    items,
+    totalIncome,
+    totalExpense,
+    avgExpense: items.length > 0 ? Math.round(totalExpense / items.length) : 0,
+    maxAmount: Math.max(maxAmount, 1),
   };
 }
 

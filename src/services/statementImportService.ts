@@ -112,7 +112,7 @@ export function deduplicateExtractedItems(
 
 /**
  * Tính ngày dự chi mặc định (YYYY-MM-DD) cho hóa đơn tháng M:
- * Hóa đơn của tháng M sẽ được thanh toán vào ngày đến hạn (hoặc ngày sao kê) của tháng kế tiếp (M + 1).
+ * Hóa đơn của tháng M sẽ lấy ngày sao kê (hoặc ngày đến hạn nếu chưa cài ngày sao kê) của tháng kế tiếp (M + 1).
  */
 export function computeDefaultStatementDueDate(
   statementMonth: string,
@@ -126,10 +126,10 @@ export function computeDefaultStatementDueDate(
   const paymentMonth = base.add(1, 'month');
   const daysInMonth = paymentMonth.daysInMonth();
   const preferredDay =
-    typeof dueDay === 'number' && dueDay >= 1 && dueDay <= 31
-      ? dueDay
-      : typeof statementDay === 'number' && statementDay >= 1 && statementDay <= 31
+    typeof statementDay === 'number' && statementDay >= 1 && statementDay <= 31
       ? statementDay
+      : typeof dueDay === 'number' && dueDay >= 1 && dueDay <= 31
+      ? dueDay
       : null;
   const targetDay =
     preferredDay !== null ? Math.min(preferredDay, daysInMonth) : daysInMonth;

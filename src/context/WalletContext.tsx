@@ -43,6 +43,8 @@ interface WalletContextType {
   toggleHideBalance: () => Promise<void> | void;
   activeWalletFilter: string | null;
   setActiveWalletFilter: (id: string | null) => void;
+  activeDateFilter: string | null;
+  setActiveDateFilter: (date: string | null) => void;
   refreshData: () => Promise<void>;
   updateCreditTransactionDueDate: (params: { txId: string; newFirstDueDate: string }) => Promise<void>;
   contacts: ContactPerson[];
@@ -167,6 +169,7 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isBalanceHidden, setIsBalanceHidden] = useState<boolean>(false);
   const [activeWalletFilter, setActiveWalletFilter] = useState<string | null>(null);
+  const [activeDateFilter, setActiveDateFilter] = useState<string | null>(null);
 
   const toggleHideBalance = useCallback(async () => {
     if (!isBalanceHidden) {
@@ -847,6 +850,8 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       toggleHideBalance,
       activeWalletFilter,
       setActiveWalletFilter,
+      activeDateFilter,
+      setActiveDateFilter,
       refreshData,
       updateCreditTransactionDueDate,
       addTransaction,

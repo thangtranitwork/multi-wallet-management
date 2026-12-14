@@ -17,22 +17,15 @@ import {
   RangeAnalytics,
   AdvancedAnalyticsMetrics,
   DailyAssetPoint,
+  MultiMonthComparisonResult,
 } from '../database/queries';
-import { PeriodComparisonResult } from '../types';
 import { hapticLight } from '../utils/haptics';
 import { useCustomAlert } from '../components/CustomAlertModal';
 import { AnalyticsOverviewTab } from '../components/analytics/AnalyticsOverviewTab';
-import {
-  AnalyticsComparisonTab,
-  CategoryFilter,
-} from '../components/analytics/AnalyticsComparisonTab';
+import { AnalyticsComparisonTab } from '../components/analytics/AnalyticsComparisonTab';
 
 type TimeRangeKey = 'week' | 'month' | 'last_month' | 'year' | 'all';
 type AnalyticsTab = 'overview' | 'comparison';
-type ComparisonPreset =
-  | 'month_vs_last_month'
-  | 'quarter_vs_last_quarter'
-  | 'month_vs_same_month_last_year';
 
 interface TimeRangeOption {
   key: TimeRangeKey;
@@ -45,12 +38,6 @@ const TIME_RANGES: TimeRangeOption[] = [
   { key: 'last_month', label: 'Tháng trước' },
   { key: 'year', label: 'Năm nay' },
   { key: 'all', label: 'Tất cả' },
-];
-
-const COMPARISON_PRESETS: { key: ComparisonPreset; label: string }[] = [
-  { key: 'month_vs_last_month', label: 'Tháng này vs Tháng trước' },
-  { key: 'quarter_vs_last_quarter', label: 'Quý này vs Quý trước' },
-  { key: 'month_vs_same_month_last_year', label: 'Cùng kỳ năm trước' },
 ];
 
 export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
@@ -72,11 +59,11 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
   const [assetTrajectory, setAssetTrajectory] = useState<DailyAssetPoint[]>([]);
   const [loadingRange, setLoadingRange] = useState<boolean>(true);
 
-  // Period Comparison states
-  const [comparisonPreset, setComparisonPreset] = useState<ComparisonPreset>('month_vs_last_month');
-  const [comparisonData, setComparisonData] = useState<PeriodComparisonResult | null>(null);
+  // Multi-month comparison states (mặc định chưa chọn -> hiển thị tháng hiện tại)
+  const [comparisonYear, setComparisonYear] = useState<number>(dayjs().year());
+  const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
+  const [multiMonthData, setMultiMonthData] = useState<MultiMonthComparisonResult | null>(null);
   const [loadingComparison, setLoadingComparison] = useState<boolean>(false);
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
 
   // Tính khoảng ngày dựa trên filter
   const getDateBounds = useCallback(
@@ -128,57 +115,6 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
     []
   );
 
-  const getComparisonBounds = useCallback((preset: ComparisonPreset) => {
-    const now = dayjs();
-    if (preset === 'month_vs_last_month') {
-      const p1Start = now.startOf('month').toISOString();
-      const p1End = now.endOf('month').toISOString();
-      const lastM = now.subtract(1, 'month');
-      const p2Start = lastM.startOf('month').toISOString();
-      const p2End = lastM.endOf('month').toISOString();
-      return {
-        p1Start,
-        p1End,
-        p2Start,
-        p2End,
-        p1Label: `Tháng ${now.format('MM/YYYY')}`,
-        p2Label: `Tháng ${lastM.format('MM/YYYY')}`,
-      };
-    } else if (preset === 'quarter_vs_last_quarter') {
-      const currentQuarter = Math.floor(now.month() / 3);
-      const p1Start = now.month(currentQuarter * 3).startOf('month').toISOString();
-      const p1End = now.month(currentQuarter * 3 + 2).endOf('month').toISOString();
-
-      const lastQuarterDate = now.subtract(3, 'month');
-      const lastQuarter = Math.floor(lastQuarterDate.month() / 3);
-      const p2Start = lastQuarterDate.month(lastQuarter * 3).startOf('month').toISOString();
-      const p2End = lastQuarterDate.month(lastQuarter * 3 + 2).endOf('month').toISOString();
-
-      return {
-        p1Start,
-        p1End,
-        p2Start,
-        p2End,
-        p1Label: `Quý ${currentQuarter + 1}/${now.year()}`,
-        p2Label: `Quý ${lastQuarter + 1}/${lastQuarterDate.year()}`,
-      };
-    } else {
-      const p1Start = now.startOf('month').toISOString();
-      const p1End = now.endOf('month').toISOString();
-      const lastYear = now.subtract(1, 'year');
-      const p2Start = lastYear.startOf('month').toISOString();
-      const p2End = lastYear.endOf('month').toISOString();
-      return {
-        p1Start,
-        p1End,
-        p2Start,
-        p2End,
-        p1Label: `T${now.format('MM/YYYY')}`,
-        p2Label: `T${lastYear.format('MM/YYYY')}`,
-      };
-    }
-  }, []);
-
   const fetchAnalytics = useCallback(async () => {
     if (!db) return;
     try {
@@ -205,23 +141,25 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
   const fetchComparison = useCallback(async () => {
     try {
       setLoadingComparison(true);
-      const bounds = getComparisonBounds(comparisonPreset);
-      const result = await queries.getPeriodComparison(
-        db,
-        bounds.p1Start,
-        bounds.p1End,
-        bounds.p2Start,
-        bounds.p2End,
-        bounds.p1Label,
-        bounds.p2Label
-      );
-      setComparisonData(result);
+      const effectiveMonths =
+        selectedMonths.length > 0
+          ? selectedMonths
+          : [dayjs().format('YYYY-MM')];
+      const result = await queries.getMultiMonthComparison(db, effectiveMonths);
+      setMultiMonthData(result);
     } catch (err) {
-      console.warn('Lỗi tải dữ liệu so sánh kỳ:', err);
+      console.warn('Lỗi tải dữ liệu so sánh nhiều tháng:', err);
     } finally {
       setLoadingComparison(false);
     }
-  }, [db, comparisonPreset, getComparisonBounds, transactions]);
+  }, [db, selectedMonths, transactions]);
+
+  const toggleComparisonMonth = (ym: string) => {
+    hapticLight();
+    setSelectedMonths((prev) =>
+      prev.includes(ym) ? prev.filter((m) => m !== ym) : [...prev, ym]
+    );
+  };
 
   useEffect(() => {
     fetchAnalytics();
@@ -383,19 +321,40 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.filterContent}
           >
-            {COMPARISON_PRESETS.map(item => {
-              const isSelected = comparisonPreset === item.key;
+            <View style={styles.yearSwitchBox}>
+              <Pressable
+                style={styles.yearStepBtn}
+                onPress={() => {
+                  hapticLight();
+                  setComparisonYear((y) => y - 1);
+                }}
+              >
+                <Ionicons name="chevron-back" size={14} color="#000000" />
+              </Pressable>
+              <Text style={styles.yearSwitchText}>{comparisonYear}</Text>
+              <Pressable
+                style={styles.yearStepBtn}
+                onPress={() => {
+                  hapticLight();
+                  setComparisonYear((y) => y + 1);
+                }}
+              >
+                <Ionicons name="chevron-forward" size={14} color="#000000" />
+              </Pressable>
+            </View>
+
+            {Array.from({ length: 12 }, (_, idx) => {
+              const monthNum = idx + 1;
+              const ym = `${comparisonYear}-${String(monthNum).padStart(2, '0')}`;
+              const isSelected = selectedMonths.includes(ym);
               return (
                 <Pressable
-                  key={item.key}
+                  key={ym}
                   style={[
                     styles.filterChipShadow,
                     isSelected && styles.filterChipShadowActive,
                   ]}
-                  onPress={() => {
-                    hapticLight();
-                    setComparisonPreset(item.key);
-                  }}
+                  onPress={() => toggleComparisonMonth(ym)}
                 >
                   <View
                     style={[
@@ -409,7 +368,7 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
                         isSelected && styles.filterChipTextActive,
                       ]}
                     >
-                      {item.label}
+                      Tháng {monthNum}
                     </Text>
                   </View>
                 </Pressable>
@@ -427,10 +386,9 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
       >
         {activeTab === 'comparison' ? (
           <AnalyticsComparisonTab
-            comparisonData={comparisonData}
+            multiMonthData={multiMonthData}
             loadingComparison={loadingComparison}
-            categoryFilter={categoryFilter}
-            setCategoryFilter={setCategoryFilter}
+            isUsingDefaultCurrentMonth={selectedMonths.length === 0}
             isBalanceHidden={isBalanceHidden}
           />
         ) : (
@@ -584,5 +542,29 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
+  },
+  yearSwitchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#000000',
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    gap: 6,
+  },
+  yearStepBtn: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  yearSwitchText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#000000',
   },
 });
