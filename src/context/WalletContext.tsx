@@ -903,6 +903,7 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isLoading,
       isBalanceHidden,
       activeWalletFilter,
+      activeDateFilter,
       toggleHideBalance,
       refreshData,
     ]

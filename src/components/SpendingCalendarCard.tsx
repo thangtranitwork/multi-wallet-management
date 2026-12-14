@@ -196,17 +196,27 @@ export const SpendingCalendarCard: React.FC<SpendingCalendarCardProps> = ({
 
                     <View style={styles.amountsWrap}>
                       {income > 0 && (
-                        <Text style={styles.incomeText} numberOfLines={1}>
+                        <Text
+                          style={styles.incomeText}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.75}
+                        >
                           {isBalanceHidden
                             ? '••'
-                            : `+${formatCompactVND(income)}`}
+                            : formatCompactVND(income).replace(/\s+/g, '')}
                         </Text>
                       )}
                       {expense > 0 && (
-                        <Text style={styles.expenseText} numberOfLines={1}>
+                        <Text
+                          style={styles.expenseText}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.75}
+                        >
                           {isBalanceHidden
                             ? '••'
-                            : `-${formatCompactVND(expense)}`}
+                            : formatCompactVND(expense).replace(/\s+/g, '')}
                         </Text>
                       )}
                     </View>
@@ -223,8 +233,8 @@ export const SpendingCalendarCard: React.FC<SpendingCalendarCardProps> = ({
 
 const styles = StyleSheet.create({
   sectionContainer: {
-    paddingHorizontal: 20,
-    marginTop: 18,
+    paddingHorizontal: 8,
+    marginTop: 14,
   },
   cardShadow: {
     backgroundColor: '#000000',
@@ -257,7 +267,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   cardBody: {
-    padding: 12,
+    paddingHorizontal: 6,
+    paddingVertical: 10,
   },
   headerRow: {
     flexDirection: 'row',
@@ -353,8 +364,9 @@ const styles = StyleSheet.create({
   },
   dayCell: {
     width: '14.2857%',
-    height: 54,
-    padding: 3,
+    height: 52,
+    paddingHorizontal: 1,
+    paddingVertical: 3,
     borderWidth: 0.75,
     borderColor: '#F3F4F6',
     alignItems: 'center',
@@ -389,12 +401,12 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   incomeText: {
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: '900',
     color: '#15803D',
   },
   expenseText: {
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: '900',
     color: '#E11D48',
   },
