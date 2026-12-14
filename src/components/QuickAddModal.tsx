@@ -87,7 +87,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
   const [installmentCount, setInstallmentCount] = useState<number>(3);
   const [paidInstallmentCount, setPaidInstallmentCount] = useState<number>(0);
   const [feePerInstallmentStr, setFeePerInstallmentStr] = useState<string>('0');
-  const [enableCreditPlan, setEnableCreditPlan] = useState<boolean>(true);
+  const [enableCreditPlan, setEnableCreditPlan] = useState<boolean>(false);
   const [showManualCreditDate, setShowManualCreditDate] = useState<boolean>(false);
   const [installmentInputMode, setInstallmentInputMode] = useState<'total' | 'per_term'>('total');
   const [termAmountStr, setTermAmountStr] = useState<string>('0');
@@ -473,7 +473,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
       setInstallmentCount(3);
       setPaidInstallmentCount(0);
       setFeePerInstallmentStr('0');
-      setEnableCreditPlan(true);
+      setEnableCreditPlan(false);
       setInstallmentInputMode('total');
       setTermAmountStr('0');
       setIsScheduleExpanded(false);
@@ -501,7 +501,7 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
         }
       }
     }
-  }, [visible, defaultType, wallets, prefillCategoryId, prefillAmount, prefillNote, transactions, categories]);
+  }, [visible, defaultType, wallets, prefillCategoryId, prefillAmount, prefillNote, prefillWalletId, prefillToWalletId, prefillDate, transactions, categories]);
 
   const handleWalletSelect = (walletId: string) => {
     setSelectedWalletId(walletId);
@@ -940,22 +940,19 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
           image_uris: persistentUris,
           items: itemsJson,
         });
-        hapticSuccess();
-        onClose();
-        return;
+      } else {
+        await addTransaction({
+          type,
+          amount: amountNumber,
+          wallet_id: selectedWalletId,
+          to_wallet_id: type === 'transfer' ? selectedToWalletId : null,
+          category_id: type === 'transfer' ? null : selectedCategoryId,
+          note: note.trim(),
+          transacted_at: selectedDate.toISOString(),
+          image_uris: persistentUris,
+          items: itemsJson,
+        });
       }
-
-      await addTransaction({
-        type,
-        amount: amountNumber,
-        wallet_id: selectedWalletId,
-        to_wallet_id: type === 'transfer' ? selectedToWalletId : null,
-        category_id: type === 'transfer' ? null : selectedCategoryId,
-        note: note.trim(),
-        transacted_at: selectedDate.toISOString(),
-        image_uris: persistentUris,
-        items: itemsJson,
-      });
 
       // Tự động học thói quen người nhận nếu giao dịch có thông tin người nhận
       if (scanResult?.recipient_name && note.trim().length > 0) {
@@ -1849,6 +1846,53 @@ export const QuickAddModal: React.FC<QuickAddModalProps> = ({
                       );
                     })}
                 </ScrollView>
+
+                {(() => {
+                  const toWallet = wallets.find(w => w.id === selectedToWalletId);
+                  if (!toWallet || toWallet.type !== 'credit' || toWallet.balance >= 0) return null;
+                  const debtAmount = Math.abs(toWallet.balance);
+                  return (
+                    <Pressable
+                      style={{
+                        marginTop: 10,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        backgroundColor: '#DCFCE7',
+                        borderWidth: 2,
+                        borderColor: '#000000',
+                        borderRadius: 12,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                      }}
+                      onPress={() => {
+                        hapticLight();
+                        setAmountStr(debtAmount.toString());
+                        if (!note.trim()) {
+                          setNote(`Thanh toán thẻ ${toWallet.name}`);
+                        }
+                      }}
+                    >
+                      <View style={{ flex: 1, marginRight: 8 }}>
+                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46' }}>
+                          Dư nợ thẻ {toWallet.name}: {formatVND(debtAmount)}
+                        </Text>
+                      </View>
+                      <View
+                        style={{
+                          backgroundColor: '#000000',
+                          borderRadius: 8,
+                          paddingHorizontal: 10,
+                          paddingVertical: 4,
+                        }}
+                      >
+                        <Text style={{ fontSize: 11, fontWeight: '900', color: '#FFFFFF' }}>
+                          Trả hết
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })()}
               </View>
             )}
 

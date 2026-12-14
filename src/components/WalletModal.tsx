@@ -73,7 +73,11 @@ export const WalletModal: React.FC<WalletModalProps> = ({
     if (visible) {
       if (currentWallet) {
         if (isAdjust) {
-          setAdjustBalanceStr(currentWallet.balance.toString());
+          const initialAdjustVal =
+            currentWallet.type === 'credit'
+              ? Math.abs(Math.min(0, currentWallet.balance)).toString()
+              : currentWallet.balance.toString();
+          setAdjustBalanceStr(initialAdjustVal);
           setAdjustNote('');
           setIncludeInReports(false);
         } else {
@@ -173,11 +177,16 @@ export const WalletModal: React.FC<WalletModalProps> = ({
 
   const handleSave = async () => {
     if (isAdjust && currentWallet) {
-      const newBal = parseInt(adjustBalanceStr.replace(/[^0-9-]/g, ''), 10);
-      if (isNaN(newBal)) {
-        showAlert('Thiếu thông tin', 'Vui lòng nhập số dư thực tế mới hợp lệ');
+      const rawInput = parseInt(adjustBalanceStr.replace(/[^0-9-]/g, ''), 10);
+      if (isNaN(rawInput)) {
+        showAlert('Thiếu thông tin', 'Vui lòng nhập số tiền hợp lệ');
         return;
       }
+      if (currentWallet.type === 'credit' && rawInput < 0) {
+        showAlert('Giá trị không hợp lệ', 'Vui lòng nhập dư nợ thực tế dưới dạng số dương hoặc 0');
+        return;
+      }
+      const newBal = currentWallet.type === 'credit' ? -Math.abs(rawInput) : rawInput;
       try {
         await adjustBalance(currentWallet.id, newBal, adjustNote.trim(), includeInReports);
         onClose();
@@ -223,7 +232,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
         await addWallet({
           name: name.trim(),
           type,
-          balance: bal,
+          balance: type === 'credit' ? -Math.abs(bal) : bal,
           credit_limit: type === 'credit' ? limit : 0,
           statement_day: type === 'credit' ? stmtDay : null,
           due_day: type === 'credit' ? dueDay : null,
@@ -278,11 +287,62 @@ export const WalletModal: React.FC<WalletModalProps> = ({
             {isAdjust && currentWallet ? (
               <>
                 <View style={styles.adjustInfoBox}>
-                  <Text style={styles.adjustLabel}>Số dư hiện tại trên sổ sách:</Text>
-                  <Text style={styles.adjustCurrentVal}>{formatVND(currentWallet.balance)}</Text>
+                  <Text style={styles.adjustLabel}>
+                    {currentWallet.type === 'credit'
+                      ? currentWallet.balance > 0
+                        ? 'Số dư thừa hiện tại trên sổ sách:'
+                        : 'Dư nợ hiện tại trên sổ sách:'
+                      : 'Số dư hiện tại trên sổ sách:'}
+                  </Text>
+                  <Text style={styles.adjustCurrentVal}>
+                    {currentWallet.type === 'credit'
+                      ? currentWallet.balance > 0
+                        ? `+${formatVND(currentWallet.balance)}`
+                        : formatVND(Math.abs(currentWallet.balance))
+                      : formatVND(currentWallet.balance)}
+                  </Text>
                   {(() => {
                     const parsedNew = parseInt(adjustBalanceStr.replace(/[^0-9-]/g, ''), 10);
                     if (isNaN(parsedNew)) return null;
+                    if (currentWallet.type === 'credit') {
+                      const targetBalance = -Math.abs(parsedNew);
+                      const diffBalance = targetBalance - currentWallet.balance;
+                      if (diffBalance === 0) {
+                        return (
+                          <View style={[styles.diffBadge, { backgroundColor: '#F3F4F6' }]}>
+                            <Ionicons name="checkmark-circle-outline" size={16} color="#6B7280" />
+                            <Text style={[styles.diffText, { color: '#6B7280' }]}>
+                              Dư nợ không thay đổi
+                            </Text>
+                          </View>
+                        );
+                      }
+                      const isDebtIncreased = diffBalance < 0;
+                      return (
+                        <View
+                          style={[
+                            styles.diffBadge,
+                            { backgroundColor: isDebtIncreased ? '#FEE2E2' : '#DCFCE7' },
+                          ]}
+                        >
+                          <Ionicons
+                            name={isDebtIncreased ? 'arrow-up-circle' : 'arrow-down-circle'}
+                            size={16}
+                            color={isDebtIncreased ? '#E11D48' : '#15803D'}
+                          />
+                          <Text
+                            style={[
+                              styles.diffText,
+                              { color: isDebtIncreased ? '#E11D48' : '#15803D' },
+                            ]}
+                          >
+                            {isDebtIncreased
+                              ? `Tăng dư nợ: +${formatVND(Math.abs(diffBalance))}`
+                              : `Giảm dư nợ: -${formatVND(Math.abs(diffBalance))}`}
+                          </Text>
+                        </View>
+                      );
+                    }
                     const diff = parsedNew - currentWallet.balance;
                     if (diff === 0) {
                       return (
@@ -321,7 +381,11 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                 </View>
 
                 <View style={styles.sectionContainer}>
-                  <Text style={styles.sectionLabel}>Số dư thực tế mới (*)</Text>
+                  <Text style={styles.sectionLabel}>
+                    {currentWallet.type === 'credit'
+                      ? 'Dư nợ thực tế mới (*)'
+                      : 'Số dư thực tế mới (*)'}
+                  </Text>
                   <TextInput
                     style={styles.inputLarge}
                     keyboardType="numeric"
@@ -460,7 +524,9 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                 {/* Initial Balance (Only when create) */}
                 {!currentWallet && (
                   <View style={styles.sectionContainer}>
-                    <Text style={styles.sectionLabel}>Số dư ban đầu</Text>
+                    <Text style={styles.sectionLabel}>
+                      {type === 'credit' ? 'Dư nợ ban đầu' : 'Số dư ban đầu'}
+                    </Text>
                     <TextInput
                       style={styles.inputLarge}
                       keyboardType="numeric"

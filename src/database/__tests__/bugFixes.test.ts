@@ -1,6 +1,7 @@
 import { describe, it, expect } from '@jest/globals';
 import {
   adjustWalletBalance,
+  createTransaction,
   deleteTransaction,
   updateTransactionWallet,
   updateTransactionDetails,
@@ -172,6 +173,37 @@ function createStatefulMockDb(seed?: {
       } else if (sql.includes('UPDATE planned_expenses SET parent_tx_id = NULL WHERE parent_tx_id = ?')) {
         for (const v of plannedExpenses.values()) {
           if (v.parent_tx_id === params[0]) v.parent_tx_id = null;
+        }
+      } else if (sql.includes('UPDATE planned_expenses') && sql.includes('SET to_wallet_id = ?')) {
+        const [toWalletId, parentTxId] = params;
+        for (const v of plannedExpenses.values()) {
+          if (v.parent_tx_id === parentTxId && v.status === 'pending') {
+            v.to_wallet_id = toWalletId;
+          }
+        }
+      } else if (sql.includes('UPDATE planned_expenses') && sql.includes('SET amount = ?')) {
+        const [newAmt, parentTxId] = params;
+        for (const v of plannedExpenses.values()) {
+          if (
+            v.parent_tx_id === parentTxId &&
+            v.status === 'pending' &&
+            (!v.installment_total || v.installment_total <= 1)
+          ) {
+            v.amount = newAmt;
+          }
+        }
+      } else if (sql.includes("SET status = 'executed'") && sql.includes("WHERE to_wallet_id = ?")) {
+        const [srcWalletId, toWalletId] = params;
+        for (const v of plannedExpenses.values()) {
+          if (
+            v.to_wallet_id === toWalletId &&
+            v.planned_type === 'credit_payment' &&
+            v.status === 'pending'
+          ) {
+            v.status = 'executed';
+            v.actual_amount = v.amount;
+            v.wallet_id = v.wallet_id || srcWalletId;
+          }
         }
       } else if (sql.includes("SET status = 'executed'")) {
         const [actualAmount, walletId, id] = params;
@@ -551,5 +583,100 @@ describe('deleteWallet & executePlannedExpensesBatch & backup restore fixes', ()
     const txInsert = db.executedSql.find((q: any) => q.sql.includes('INSERT OR REPLACE INTO transactions'));
     expect(txInsert?.sql).toContain('balance_delta');
     expect(txInsert?.params).toContain(-50000);
+  });
+
+  it('auto-settles pending credit_payment plans when transferring full payoff to credit wallet', async () => {
+    const creditWallet: Wallet = {
+      ...baseWalletB,
+      id: 'w_credit',
+      name: 'Visa',
+      type: 'credit',
+      balance: -1000000,
+      credit_limit: 10000000,
+    };
+    const pendingPlan: PlannedExpense = {
+      id: 'pe_credit_1',
+      title: 'Mua đồ',
+      amount: 1000000,
+      target_date: '2026-12-20',
+      wallet_id: null,
+      to_wallet_id: 'w_credit',
+      planned_type: 'credit_payment',
+      status: 'pending',
+      created_at: '2026-12-01T00:00:00.000Z',
+    };
+    const db = createStatefulMockDb({
+      wallets: [baseWalletA, creditWallet],
+      planned_expenses: [pendingPlan],
+    });
+
+    await createTransaction(db, {
+      id: 'tx_payoff',
+      type: 'transfer',
+      amount: 1000000,
+      wallet_id: 'w_cash',
+      to_wallet_id: 'w_credit',
+      transacted_at: '2026-12-14T10:00:00.000Z',
+      note: 'Thanh toán thẻ Visa',
+    });
+
+    expect(db.wallets.get('w_credit')?.balance).toBe(0);
+    expect(db.wallets.get('w_cash')?.balance).toBe(0);
+    expect(db.plannedExpenses.get('pe_credit_1')?.status).toBe('executed');
+    expect(db.plannedExpenses.get('pe_credit_1')?.actual_amount).toBe(1000000);
+    expect(db.plannedExpenses.get('pe_credit_1')?.wallet_id).toBe('w_cash');
+  });
+
+  it('syncs pending single-term planned_expense amount and to_wallet_id when updating parent expense', async () => {
+    const creditWallet1: Wallet = {
+      ...baseWalletB,
+      id: 'w_credit_1',
+      name: 'Visa 1',
+      type: 'credit',
+      balance: -500000,
+      credit_limit: 10000000,
+    };
+    const creditWallet2: Wallet = {
+      ...baseWalletB,
+      id: 'w_credit_2',
+      name: 'Visa 2',
+      type: 'credit',
+      balance: 0,
+      credit_limit: 10000000,
+    };
+    const tx: Transaction = {
+      id: 'tx_credit_parent',
+      type: 'expense',
+      amount: 500000,
+      wallet_id: 'w_credit_1',
+      transacted_at: '2026-12-10T00:00:00.000Z',
+      created_at: '2026-12-10T00:00:00.000Z',
+    };
+    const pendingPlan: PlannedExpense = {
+      id: 'pe_single',
+      title: 'Mua hàng',
+      amount: 500000,
+      target_date: '2026-12-25',
+      to_wallet_id: 'w_credit_1',
+      planned_type: 'credit_payment',
+      parent_tx_id: 'tx_credit_parent',
+      status: 'pending',
+      created_at: '2026-12-10T00:00:00.000Z',
+    };
+    const db = createStatefulMockDb({
+      wallets: [creditWallet1, creditWallet2],
+      transactions: [tx],
+      planned_expenses: [pendingPlan],
+    });
+
+    await updateTransactionDetails(db, 'tx_credit_parent', {
+      amount: 750000,
+      wallet_id: 'w_credit_2',
+    });
+
+    expect(db.wallets.get('w_credit_1')?.balance).toBe(0);
+    expect(db.wallets.get('w_credit_2')?.balance).toBe(-750000);
+    expect(db.plannedExpenses.get('pe_single')?.amount).toBe(750000);
+    expect(db.plannedExpenses.get('pe_single')?.to_wallet_id).toBe('w_credit_2');
   });
 });

@@ -123,6 +123,9 @@ interface WalletContextType {
   addPlannedExpense: (
     planned: Omit<PlannedExpense, 'id' | 'created_at' | 'status'>
   ) => Promise<void>;
+  addPlannedExpensesBatch: (
+    plannedList: Array<Omit<PlannedExpense, 'id' | 'created_at' | 'status'>>
+  ) => Promise<void>;
   editPlannedExpense: (
     planned: Partial<PlannedExpense> & { id: string }
   ) => Promise<void>;
@@ -724,6 +727,26 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
+  const addPlannedExpensesBatch = async (
+    plannedList: Array<Omit<PlannedExpense, 'id' | 'created_at' | 'status'>>
+  ) => {
+    if (!plannedList || plannedList.length === 0) return;
+    try {
+      const itemsWithIds = plannedList.map((p) => ({
+        id: generateId('pe'),
+        ...p,
+      }));
+      await queries.createPlannedExpensesBatch(db, itemsWithIds);
+      await refreshData();
+      triggerAutoBackup();
+    } catch (err) {
+      logger.captureError('ADD_PLANNED_EXPENSES_BATCH_FAILED', err, {
+        count: plannedList.length,
+      });
+      throw err;
+    }
+  };
+
   const editPlannedExpense = async (
     planned: Partial<PlannedExpense> & { id: string }
   ) => {
@@ -850,6 +873,7 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       editCategory,
       removeCategory,
       addPlannedExpense,
+      addPlannedExpensesBatch,
       editPlannedExpense,
       executePlannedExpense,
       removePlannedExpense,

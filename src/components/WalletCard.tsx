@@ -21,7 +21,15 @@ export const WalletCard: React.FC<WalletCardProps> = ({
 }) => {
   const [pressed, setPressed] = useState(false);
   const isCredit = wallet.type === 'credit';
-  const displayBalance = isBalanceHidden ? '•••••••• ₫' : formatVND(wallet.balance);
+  const isCreditSurplus = isCredit && wallet.balance > 0;
+  const isCreditDebt = isCredit && wallet.balance < 0;
+  const displayBalance = isBalanceHidden
+    ? '•••••••• ₫'
+    : isCredit
+    ? isCreditSurplus
+      ? `+${formatVND(wallet.balance)}`
+      : formatVND(Math.abs(wallet.balance))
+    : formatVND(wallet.balance);
 
   const cardTabColor = wallet.color || THEME.primary;
   const shadowOffset = 4;
@@ -98,12 +106,13 @@ export const WalletCard: React.FC<WalletCardProps> = ({
           {/* Balance Amount */}
           <View style={styles.balanceContainer}>
             <Text style={styles.balanceLabel}>
-              {isCredit ? 'Dư nợ hiện tại' : 'Số dư'}
+              {isCredit ? (isCreditSurplus ? 'Số dư thừa thẻ' : 'Dư nợ hiện tại') : 'Số dư'}
             </Text>
             <Text
               style={[
                 styles.balanceValue,
-                isCredit && wallet.balance > 0 && { color: THEME.danger },
+                isCreditDebt && { color: THEME.danger },
+                isCreditSurplus && { color: '#047857' },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit

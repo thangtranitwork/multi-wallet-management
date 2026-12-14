@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useWallet } from '../context/WalletContext';
 import { WalletModal } from '../components/WalletModal';
 import { WalletQRModal } from '../components/WalletQRModal';
+import { QuickAddModal } from '../components/QuickAddModal';
 import { Wallet } from '../types';
 import { THEME, formatVND } from '../constants';
 
@@ -31,6 +32,7 @@ export const WalletsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
   const [editingWallet, setEditingWallet] = useState<Wallet | null>(null);
   const [adjustingWallet, setAdjustingWallet] = useState<Wallet | null>(null);
   const [qrWallet, setQrWallet] = useState<Wallet | null>(null);
+  const [payingCreditWallet, setPayingCreditWallet] = useState<Wallet | null>(null);
 
   const handleQuickAddPreset = async (preset: {
     name: string;
@@ -121,8 +123,10 @@ export const WalletsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
         {wallets.length > 0 ? (
           wallets.map(w => {
             const isCredit = w.type === 'credit';
+            const isCreditDebt = isCredit && w.balance < 0;
+            const isCreditSurplus = isCredit && w.balance > 0;
             const creditAvailable = isCredit
-              ? Math.max(0, w.credit_limit - Math.abs(w.balance))
+              ? Math.max(0, w.credit_limit + w.balance)
               : 0;
             const tabColor = w.color || THEME.primary;
 
@@ -186,17 +190,28 @@ export const WalletsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
                     <View style={styles.balanceRow}>
                       <View style={{ flex: 1, marginRight: 8 }}>
                         <Text style={styles.balanceLabel}>
-                          {isCredit ? 'DƯ NỢ HIỆN TẠI' : 'SỐ DƯ'}
+                          {isCredit
+                            ? isCreditSurplus
+                              ? 'SỐ DƯ THỪA THẺ'
+                              : 'DƯ NỢ HIỆN TẠI'
+                            : 'SỐ DƯ'}
                         </Text>
                         <Text
                           style={[
                             styles.balanceBigText,
-                            isCredit && w.balance > 0 && { color: THEME.danger },
+                            isCreditDebt && { color: THEME.danger },
+                            isCreditSurplus && { color: '#047857' },
                           ]}
                           numberOfLines={1}
                           adjustsFontSizeToFit
                         >
-                          {isBalanceHidden ? '•••••• ₫' : formatVND(w.balance)}
+                          {isBalanceHidden
+                            ? '•••••• ₫'
+                            : isCredit
+                            ? isCreditSurplus
+                              ? `+${formatVND(w.balance)}`
+                              : formatVND(Math.abs(w.balance))
+                            : formatVND(w.balance)}
                         </Text>
                       </View>
 
@@ -219,6 +234,18 @@ export const WalletsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
 
                     {/* Action buttons */}
                     <View style={styles.actionsRow}>
+                      {isCreditDebt && (
+                        <Pressable
+                          style={[styles.actionBtn, { backgroundColor: '#DCFCE7' }]}
+                          onPress={() => setPayingCreditWallet(w)}
+                        >
+                          <Ionicons name="card-outline" size={14} color="#047857" />
+                          <Text style={[styles.actionBtnText, { color: '#047857' }]}>
+                            Thanh toán
+                          </Text>
+                        </Pressable>
+                      )}
+
                       <Pressable
                         style={styles.actionBtn}
                         onPress={() => setAdjustingWallet(w)}
@@ -328,6 +355,19 @@ export const WalletsScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
             const target = wallets.find(w => w.id === wId);
             if (target) setEditingWallet(target);
           }}
+        />
+      )}
+
+      {/* Quick Pay Credit Card Modal */}
+      {payingCreditWallet && (
+        <QuickAddModal
+          visible={true}
+          onClose={() => setPayingCreditWallet(null)}
+          defaultType="transfer"
+          prefillWalletId={wallets.find(w => w.type !== 'credit' && w.id !== payingCreditWallet.id)?.id}
+          prefillToWalletId={payingCreditWallet.id}
+          prefillAmount={payingCreditWallet.balance < 0 ? Math.abs(payingCreditWallet.balance) : undefined}
+          prefillNote={`Thanh toán thẻ ${payingCreditWallet.name}`}
         />
       )}
     </SafeAreaView>

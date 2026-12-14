@@ -19,6 +19,7 @@ import { THEME, formatVND } from '../constants';
 import { hapticLight, hapticMedium, hapticSuccess, hapticError } from '../utils/haptics';
 import * as queries from '../database/queries';
 import { TransactionDetailModal } from './TransactionDetailModal';
+import { StatementImportModal } from './StatementImportModal';
 
 export type DateFilterType =
   | 'all'
@@ -60,6 +61,9 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
   const { showAlert, showConfirm, AlertModalComponent } = useCustomAlert(false);
 
   const [activeTab, setActiveTab] = useState<'pending' | 'executed' | 'all'>('pending');
+  const [walletScopeFilter, setWalletScopeFilter] = useState<'all' | 'regular' | string>('all');
+  const [monthFilter, setMonthFilter] = useState<'all' | string>('all');
+  const [importModalVisible, setImportModalVisible] = useState(false);
 
   // Lọc ngày
   const [dateFilter, setDateFilter] = useState<DateFilterType>('all');
@@ -130,13 +134,42 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
     return wallets.reduce((sum, w) => sum + w.balance, 0);
   }, [wallets]);
 
-  // Lọc danh sách theo tab VÀ lọc theo ngày
+  const creditWallets = useMemo(
+    () => wallets.filter(w => w.type === 'credit'),
+    [wallets]
+  );
+
+  const availableMonths = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of plannedExpenses) {
+      if (p.target_date && /^\d{4}-\d{2}/.test(p.target_date)) {
+        set.add(p.target_date.substring(0, 7));
+      }
+    }
+    return Array.from(set).sort();
+  }, [plannedExpenses]);
+
+  // Lọc danh sách theo tab, ví tín dụng, tháng VÀ lọc theo ngày
   const filteredExpenses = useMemo(() => {
     let list = [...plannedExpenses];
     if (activeTab === 'pending') {
       list = list.filter(item => item.status === 'pending');
     } else if (activeTab === 'executed') {
       list = list.filter(item => item.status === 'executed');
+    }
+
+    if (walletScopeFilter === 'regular') {
+      list = list.filter(item => item.planned_type !== 'credit_payment');
+    } else if (walletScopeFilter !== 'all') {
+      list = list.filter(
+        item =>
+          item.planned_type === 'credit_payment' &&
+          item.to_wallet_id === walletScopeFilter
+      );
+    }
+
+    if (monthFilter !== 'all') {
+      list = list.filter(item => item.target_date?.startsWith(monthFilter));
     }
 
     if (dateFilter === 'overdue') {
@@ -190,6 +223,8 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
   }, [
     plannedExpenses,
     activeTab,
+    walletScopeFilter,
+    monthFilter,
     searchQuery,
     dateFilter,
     customStartDate,
@@ -237,6 +272,8 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
   }, [
     plannedExpenses,
     activeTab,
+    walletScopeFilter,
+    monthFilter,
     searchQuery,
     todayStr,
     startOfWeek,
@@ -466,20 +503,27 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
     try {
       hapticMedium();
       const defaultWalletId = wallets[0]?.id;
+      const defaultNonCreditWalletId = wallets.find(w => w.type !== 'credit')?.id || defaultWalletId;
       if (!defaultWalletId && batchExecuteWalletId === 'auto') {
         showAlert('Chưa có ví', 'Vui lòng tạo ví trong hệ thống trước khi thanh toán.');
         return;
       }
 
-      const batchItems: queries.ExecutePlannedExpenseParams[] = selectedPendingItems.map(item => ({
-        id: item.id,
-        walletId:
-          batchExecuteWalletId === 'auto'
-            ? (item.wallet_id || defaultWalletId)
-            : batchExecuteWalletId,
-        actualAmount: item.amount,
-        note: batchExecuteNote.trim() || undefined,
-      }));
+      const batchItems: queries.ExecutePlannedExpenseParams[] = selectedPendingItems.map(item => {
+        const isCreditPay = item.planned_type === 'credit_payment';
+        const autoWallet =
+          item.wallet_id && (!isCreditPay || item.wallet_id !== item.to_wallet_id)
+            ? item.wallet_id
+            : isCreditPay
+            ? wallets.find(w => w.type !== 'credit' && w.id !== item.to_wallet_id)?.id || defaultNonCreditWalletId
+            : defaultWalletId;
+        return {
+          id: item.id,
+          walletId: batchExecuteWalletId === 'auto' ? autoWallet : batchExecuteWalletId,
+          actualAmount: item.amount,
+          note: batchExecuteNote.trim() || undefined,
+        };
+      });
 
       await queries.executePlannedExpensesBatch(db, batchItems);
 
@@ -585,7 +629,16 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
     hapticMedium();
     setExecutingItem(item);
     setActualAmountInput(item.amount.toString());
-    setExecuteWalletId(item.wallet_id || wallets[0]?.id || '');
+    if (item.planned_type === 'credit_payment') {
+      const validSource =
+        (item.wallet_id &&
+          wallets.find(w => w.id === item.wallet_id && w.type !== 'credit' && w.id !== item.to_wallet_id)?.id) ||
+        wallets.find(w => w.type !== 'credit' && w.id !== item.to_wallet_id)?.id ||
+        '';
+      setExecuteWalletId(validSource);
+    } else {
+      setExecuteWalletId(item.wallet_id || wallets[0]?.id || '');
+    }
     setExecuteNoteInput(item.note || '');
   };
 
@@ -775,6 +828,17 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
 
             <View style={styles.headerRight}>
               <Pressable
+                style={styles.importHeaderBtn}
+                onPress={() => {
+                  hapticLight();
+                  setImportModalVisible(true);
+                }}
+              >
+                <Ionicons name="scan-outline" size={16} color="#000000" />
+                <Text style={styles.importHeaderBtnText}>Sao kê</Text>
+              </Pressable>
+
+              <Pressable
                 style={styles.addBtnShadow}
                 onPress={handleOpenAddForm}
               >
@@ -908,6 +972,152 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
               </Text>
             </Pressable>
           </View>
+
+          {/* Credit Wallet Scope & Month Filter */}
+          {(creditWallets.length > 0 || availableMonths.length > 0) && (
+            <View style={{ marginBottom: 10 }}>
+              {creditWallets.length > 0 && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.dateFilterScroll}
+                  contentContainerStyle={styles.dateFilterContent}
+                >
+                  {[
+                    { key: 'all', label: 'Tất cả nguồn' },
+                    { key: 'regular', label: 'Dự chi thường' },
+                    ...creditWallets.map(cw => ({ key: cw.id, label: cw.name, isCredit: true })),
+                  ].map((chip: any) => {
+                    const isActive = walletScopeFilter === chip.key;
+                    return (
+                      <Pressable
+                        key={chip.key}
+                        style={[
+                          styles.dateFilterPill,
+                          isActive && styles.dateFilterPillActive,
+                        ]}
+                        onPress={() => {
+                          hapticLight();
+                          setWalletScopeFilter(chip.key);
+                        }}
+                      >
+                        {chip.isCredit && (
+                          <Ionicons
+                            name="card-outline"
+                            size={12}
+                            color="#000000"
+                            style={{ marginRight: 4 }}
+                          />
+                        )}
+                        <Text
+                          style={[
+                            styles.dateFilterPillText,
+                            isActive && styles.dateFilterPillTextActive,
+                          ]}
+                        >
+                          {chip.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              )}
+
+              {availableMonths.length > 0 && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.dateFilterScroll}
+                  contentContainerStyle={styles.dateFilterContent}
+                >
+                  <Pressable
+                    style={[
+                      styles.dateFilterPill,
+                      monthFilter === 'all' && styles.dateFilterPillActive,
+                    ]}
+                    onPress={() => {
+                      hapticLight();
+                      setMonthFilter('all');
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.dateFilterPillText,
+                        monthFilter === 'all' && styles.dateFilterPillTextActive,
+                      ]}
+                    >
+                      Mọi tháng
+                    </Text>
+                  </Pressable>
+                  {availableMonths.map(m => {
+                    const isActive = monthFilter === m;
+                    return (
+                      <Pressable
+                        key={m}
+                        style={[
+                          styles.dateFilterPill,
+                          isActive && styles.dateFilterPillActive,
+                        ]}
+                        onPress={() => {
+                          hapticLight();
+                          setMonthFilter(m);
+                        }}
+                      >
+                        <Text
+                          style={[
+                            styles.dateFilterPillText,
+                            isActive && styles.dateFilterPillTextActive,
+                          ]}
+                        >
+                          Tháng {dayjs(`${m}-01`).format('MM/YYYY')}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              )}
+
+              {(() => {
+                if (walletScopeFilter === 'all' || walletScopeFilter === 'regular') return null;
+                const activeCreditWallet = creditWallets.find(cw => cw.id === walletScopeFilter);
+                const pendingCreditItems = filteredExpenses.filter(
+                  item =>
+                    item.status === 'pending' &&
+                    item.planned_type === 'credit_payment' &&
+                    item.to_wallet_id === walletScopeFilter
+                );
+                if (!activeCreditWallet || pendingCreditItems.length === 0) return null;
+                const totalCreditPending = pendingCreditItems.reduce((sum, i) => sum + i.amount, 0);
+                return (
+                  <View style={styles.creditPeriodCard}>
+                    <View style={{ flex: 1, marginRight: 10 }}>
+                      <Text style={styles.creditPeriodTitle}>
+                        {activeCreditWallet.name}
+                        {monthFilter !== 'all'
+                          ? ` • Tháng ${dayjs(`${monthFilter}-01`).format('MM/YYYY')}`
+                          : ' • Tất cả các kỳ'}
+                      </Text>
+                      <Text style={styles.creditPeriodAmount}>
+                        Cần trả: {isBalanceHidden ? '•••••• ₫' : formatVND(totalCreditPending)} ({pendingCreditItems.length} khoản)
+                      </Text>
+                    </View>
+                    <Pressable
+                      style={styles.creditPeriodPayBtn}
+                      onPress={() => {
+                        hapticMedium();
+                        setSelectedIds(new Set(pendingCreditItems.map(i => i.id)));
+                        setBatchExecuteWalletId('auto');
+                        setBatchExecuteNote('');
+                        setBatchExecuteModalVisible(true);
+                      }}
+                    >
+                      <Text style={styles.creditPeriodPayBtnText}>Thanh toán kỳ</Text>
+                    </Pressable>
+                  </View>
+                );
+              })()}
+            </View>
+          )}
 
           {/* Search Input Bar */}
           <View style={styles.searchBar}>
@@ -1573,7 +1783,13 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
                   : 'TRỪ TỪ VÍ NÀO? *'}
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.walletPickerScroll}>
-                {wallets.map(w => {
+                {wallets
+                  .filter(w =>
+                    executingItem?.planned_type === 'credit_payment'
+                      ? w.type !== 'credit' && w.id !== executingItem.to_wallet_id
+                      : true
+                  )
+                  .map(w => {
                   const isSelected = executeWalletId === w.id;
                   return (
                     <Pressable
@@ -2046,6 +2262,17 @@ export const PlannedExpensesModal: React.FC<PlannedExpensesModalProps> = ({
             setSelectedParentTx(null);
           }}
           transaction={selectedParentTx}
+        />
+
+        {/* Modal Import Sao Kê Thẻ Tín Dụng */}
+        <StatementImportModal
+          visible={importModalVisible}
+          onClose={() => setImportModalVisible(false)}
+          defaultCreditWalletId={
+            walletScopeFilter !== 'all' && walletScopeFilter !== 'regular'
+              ? walletScopeFilter
+              : undefined
+          }
         />
 
         {AlertModalComponent}
@@ -3352,5 +3579,55 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     color: '#1E40AF',
+  },
+  importHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#E0F2FE',
+    borderWidth: 2,
+    borderColor: '#000000',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  importHeaderBtnText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#000000',
+  },
+  creditPeriodCard: {
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFBEB',
+    borderWidth: 2,
+    borderColor: '#000000',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  creditPeriodTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#92400E',
+  },
+  creditPeriodAmount: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#000000',
+    marginTop: 2,
+  },
+  creditPeriodPayBtn: {
+    backgroundColor: '#000000',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  creditPeriodPayBtnText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#FDE047',
   },
 });

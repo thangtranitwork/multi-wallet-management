@@ -384,6 +384,18 @@ export async function createTransaction(
         'UPDATE wallets SET balance = balance + ? WHERE id = ?',
         [cleanAmount, tx.to_wallet_id]
       );
+
+      // Nếu chuyển tiền trả hết dư nợ thẻ tín dụng (balance mới >= 0), tự động tất toán các kỳ dự chi đang chờ của thẻ đó
+      if (toWallet.type === 'credit' && Math.round(toWallet.balance) + cleanAmount >= 0) {
+        await db.runAsync(
+          `UPDATE planned_expenses
+           SET status = 'executed',
+               actual_amount = amount,
+               wallet_id = COALESCE(wallet_id, ?)
+           WHERE to_wallet_id = ? AND planned_type = 'credit_payment' AND status = 'pending'`,
+          [tx.wallet_id, tx.to_wallet_id]
+        );
+      }
     }
 
     let serializedUris: string | null = null;
@@ -847,6 +859,26 @@ export async function updateTransactionDetails(
         id,
       ]
     );
+
+    // Đồng bộ lại kế hoạch dự chi gắn với giao dịch chi tiêu thẻ tín dụng (nếu có)
+    if (tx.type === 'expense') {
+      if (targetWalletId !== tx.wallet_id) {
+        await db.runAsync(
+          `UPDATE planned_expenses
+           SET to_wallet_id = ?
+           WHERE parent_tx_id = ? AND status = 'pending'`,
+          [targetWalletId, id]
+        );
+      }
+      if (targetAmount !== oldAmount) {
+        await db.runAsync(
+          `UPDATE planned_expenses
+           SET amount = ?
+           WHERE parent_tx_id = ? AND status = 'pending' AND (installment_total IS NULL OR installment_total <= 1)`,
+          [targetAmount, id]
+        );
+      }
+    }
   });
 }
 
@@ -1610,15 +1642,15 @@ export async function getAnalyticsByRange(
     total_amount: number;
   }>(
     `SELECT 
-       c.id as category_id,
-       c.name as category_name,
-       c.icon as category_icon,
-       c.color as category_color,
+       COALESCE(c.id, 'uncategorized') as category_id,
+       COALESCE(c.name, 'Khác / Điều chỉnh') as category_name,
+       COALESCE(c.icon, 'ellipsis-horizontal') as category_icon,
+       COALESCE(c.color, '#9CA3AF') as category_color,
        SUM(t.amount) as total_amount
      FROM transactions t
-     INNER JOIN categories c ON t.category_id = c.id
+     LEFT JOIN categories c ON t.category_id = c.id
      ${whereCatExpense}
-     GROUP BY c.id
+     GROUP BY COALESCE(c.id, 'uncategorized')
      ORDER BY total_amount DESC`,
     paramsExpense
   );
@@ -2231,6 +2263,60 @@ export async function createPlannedExpense(
       now,
     ]
   );
+}
+
+export async function createPlannedExpensesBatch(
+  db: SQLite.SQLiteDatabase,
+  expenses: Array<{
+    id: string;
+    title: string;
+    amount: number;
+    target_date: string;
+    wallet_id?: string | null;
+    to_wallet_id?: string | null;
+    category_id?: string | null;
+    planned_type?: 'expense' | 'credit_payment';
+    installment_current?: number | null;
+    installment_total?: number | null;
+    fee?: number;
+    parent_tx_id?: string | null;
+    note?: string;
+  }>
+): Promise<void> {
+  if (!expenses || expenses.length === 0) return;
+  await db.withTransactionAsync(async () => {
+    const now = new Date().toISOString();
+    for (const expense of expenses) {
+      const cleanAmount = Math.round(expense.amount);
+      if (isNaN(cleanAmount) || cleanAmount <= 0) {
+        throw new Error(`Số tiền dự chi "${expense.title}" phải lớn hơn 0`);
+      }
+      const cleanFee = Math.round(expense.fee || 0);
+      await db.runAsync(
+        `INSERT INTO planned_expenses (
+           id, title, amount, target_date, wallet_id, to_wallet_id, category_id,
+           planned_type, installment_current, installment_total, fee, parent_tx_id,
+           status, note, created_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+        [
+          expense.id,
+          expense.title,
+          cleanAmount,
+          expense.target_date,
+          expense.wallet_id || null,
+          expense.to_wallet_id || null,
+          expense.category_id || null,
+          expense.planned_type || 'expense',
+          expense.installment_current ?? null,
+          expense.installment_total ?? null,
+          cleanFee,
+          expense.parent_tx_id || null,
+          expense.note || '',
+          now,
+        ]
+      );
+    }
+  });
 }
 
 export async function updatePlannedExpense(
