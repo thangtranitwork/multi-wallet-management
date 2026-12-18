@@ -8,6 +8,7 @@ import {
   deleteDebt,
   deleteWallet,
   executePlannedExpensesBatch,
+  offsetDebtsForPerson,
 } from '../queries';
 import { importAllData } from '../backup';
 import { Wallet, Transaction, Debt, DebtPayment, PlannedExpense } from '../../types';
@@ -151,6 +152,12 @@ function createStatefulMockDb(seed?: {
         }
       } else if (sql.includes('DELETE FROM debts WHERE id = ?')) {
         debts.delete(params[0]);
+      } else if (sql.includes('INSERT INTO debt_payments')) {
+        const [id, debt_id, amount, wallet_id, paid_at, note] = params;
+        if (wallet_id !== null && !wallets.has(wallet_id)) {
+          throw new Error('FOREIGN KEY constraint failed');
+        }
+        debtPayments.set(id, { id, debt_id, amount, wallet_id, paid_at, note });
       } else if (sql.includes('DELETE FROM debt_payments WHERE id = ?')) {
         debtPayments.delete(params[0]);
       } else if (sql.includes('DELETE FROM debt_payments WHERE wallet_id = ?')) {
@@ -216,7 +223,22 @@ function createStatefulMockDb(seed?: {
       }
       return { changes: 1, lastInsertRowId: 1 };
     },
-    getAllAsync: async () => [],
+    getAllAsync: async (sql: string, params: any[] = []) => {
+      executedSql.push({ sql, params });
+      if (sql.includes('FROM debts') && sql.includes('LOWER(TRIM(person_name)) = ?')) {
+        const cleanName = params[0];
+        return Array.from(debts.values())
+          .filter(
+            d =>
+              d.status !== 'settled' &&
+              d.remaining_amount > 0 &&
+              d.person_name.trim().toLowerCase() === cleanName
+          )
+          .sort((a, b) => a.created_at.localeCompare(b.created_at))
+          .map(d => ({ ...d }));
+      }
+      return [];
+    },
   };
 
   return mockDb;
@@ -678,5 +700,45 @@ describe('deleteWallet & executePlannedExpensesBatch & backup restore fixes', ()
     expect(db.wallets.get('w_credit_2')?.balance).toBe(-750000);
     expect(db.plannedExpenses.get('pe_single')?.amount).toBe(750000);
     expect(db.plannedExpenses.get('pe_single')?.to_wallet_id).toBe('w_credit_2');
+  });
+
+  it('offsetDebtsForPerson offsets lend & borrow debts without FK crash (wallet_id = null)', async () => {
+    const lendDebt: Debt = {
+      id: 'd_lend_1',
+      type: 'lend',
+      person_name: 'Trinh',
+      initial_amount: 50000,
+      remaining_amount: 50000,
+      wallet_id: 'w_cash',
+      status: 'active',
+      created_at: '2026-12-01T00:00:00.000Z',
+    };
+    const borrowDebt: Debt = {
+      id: 'd_borrow_1',
+      type: 'borrow',
+      person_name: 'Trinh',
+      initial_amount: 7000,
+      remaining_amount: 7000,
+      wallet_id: 'w_cash',
+      status: 'active',
+      created_at: '2026-12-16T00:00:00.000Z',
+    };
+    const db = createStatefulMockDb({
+      wallets: [baseWalletA],
+      debts: [lendDebt, borrowDebt],
+    });
+
+    const result = await offsetDebtsForPerson(db, 'Trinh');
+
+    expect(result.offsetAmount).toBe(7000);
+    expect(result.settledCount).toBe(1);
+    expect(db.debts.get('d_lend_1')?.remaining_amount).toBe(43000);
+    expect(db.debts.get('d_lend_1')?.status).toBe('partially_paid');
+    expect(db.debts.get('d_borrow_1')?.remaining_amount).toBe(0);
+    expect(db.debts.get('d_borrow_1')?.status).toBe('settled');
+    expect(db.debtPayments.size).toBe(2);
+    for (const dp of db.debtPayments.values()) {
+      expect(dp.wallet_id).toBeNull();
+    }
   });
 });

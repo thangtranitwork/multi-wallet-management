@@ -89,7 +89,7 @@ export async function initDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
         id TEXT PRIMARY KEY NOT NULL,
         debt_id TEXT NOT NULL,
         amount REAL NOT NULL,
-        wallet_id TEXT NOT NULL,
+        wallet_id TEXT DEFAULT NULL,
         paid_at TEXT NOT NULL,
         note TEXT,
         FOREIGN KEY (debt_id) REFERENCES debts(id) ON DELETE CASCADE,
@@ -278,6 +278,31 @@ export async function initDatabase(db: SQLite.SQLiteDatabase): Promise<void> {
       };
       await safeAlter('ALTER TABLE transactions ADD COLUMN balance_delta REAL DEFAULT NULL;');
       await db.execAsync('PRAGMA user_version = 6;');
+    }
+
+    if (currentVersion < 7) {
+      // Cho phép debt_payments.wallet_id NULL để hỗ trợ cấn trừ nợ không qua ví
+      try {
+        await db.execAsync(`
+          CREATE TABLE IF NOT EXISTS debt_payments_new (
+            id TEXT PRIMARY KEY NOT NULL,
+            debt_id TEXT NOT NULL,
+            amount REAL NOT NULL,
+            wallet_id TEXT DEFAULT NULL,
+            paid_at TEXT NOT NULL,
+            note TEXT,
+            FOREIGN KEY (debt_id) REFERENCES debts(id) ON DELETE CASCADE,
+            FOREIGN KEY (wallet_id) REFERENCES wallets(id) ON DELETE CASCADE
+          );
+          INSERT INTO debt_payments_new (id, debt_id, amount, wallet_id, paid_at, note)
+          SELECT id, debt_id, amount, NULLIF(wallet_id, ''), paid_at, note FROM debt_payments;
+          DROP TABLE debt_payments;
+          ALTER TABLE debt_payments_new RENAME TO debt_payments;
+        `);
+      } catch (err) {
+        console.warn('Lỗi migration debt_payments nullable wallet_id:', err);
+      }
+      await db.execAsync('PRAGMA user_version = 7;');
     }
 
     // Khởi tạo danh mục mặc định nếu chưa có

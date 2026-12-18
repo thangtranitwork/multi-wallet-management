@@ -32,7 +32,7 @@ export interface CustomAlertConfig {
 export interface CustomAlertModalProps {
   visible: boolean;
   config: CustomAlertConfig | null;
-  onClose: () => void;
+  onClose: (expectedConfig?: CustomAlertConfig) => void;
   useModal?: boolean;
 }
 
@@ -109,6 +109,7 @@ export const CustomAlertModal: React.FC<CustomAlertModalProps> = ({
     }
 
     if (btn.onPress) {
+      const activeConfig = config;
       try {
         setLoadingIndex(index);
         await btn.onPress();
@@ -116,7 +117,7 @@ export const CustomAlertModal: React.FC<CustomAlertModalProps> = ({
         hapticError();
       } finally {
         setLoadingIndex(null);
-        onClose();
+        onClose(activeConfig);
       }
     } else {
       onClose();
@@ -240,7 +241,7 @@ export const CustomAlertModal: React.FC<CustomAlertModalProps> = ({
         visible={visible}
         transparent
         animationType="fade"
-        onRequestClose={onClose}
+        onRequestClose={() => onClose()}
       >
         {content}
       </Modal>
@@ -318,7 +319,8 @@ export function useCustomAlert(useModal: boolean = true) {
     });
   };
 
-  const closeAlert = () => setAlertConfig(null);
+  const closeAlert = (expectedConfig?: CustomAlertConfig) =>
+    setAlertConfig((prev) => (expectedConfig && prev !== expectedConfig ? prev : null));
 
   const AlertModalComponent = (
     <CustomAlertModal

@@ -180,7 +180,7 @@ export interface DebtPayment {
   id: string;
   debt_id: string;
   amount: number;
-  wallet_id: string;
+  wallet_id: string | null;
   paid_at: string;
   note?: string;
   wallet_name?: string;

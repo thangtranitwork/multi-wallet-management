@@ -84,7 +84,15 @@ export const DebtsScreen: React.FC = () => {
           text: 'Xác nhận cấn nợ',
           onPress: async () => {
             try {
-              await offsetDebts(personName);
+              const res = await offsetDebts(personName);
+              showAlert(
+                'Cấn nợ thành công',
+                `Đã cấn trừ ${formatVND(res.offsetAmount)} cho ${personName}.${
+                  res.settledCount > 0 ? ` (${res.settledCount} khoản đã tất toán)` : ''
+                }`,
+                undefined,
+                { type: 'success' }
+              );
             } catch (err: any) {
               showAlert('Lỗi', err?.message || 'Không thể cấn trừ nợ');
             }
@@ -522,7 +530,7 @@ export const DebtsScreen: React.FC = () => {
                                 size={15}
                                 color="#000000"
                               />
-                              <Text style={styles.payBtnText}>
+                              <Text style={styles.payBtnText} numberOfLines={1}>
                                 {activeTab === 'lend' ? 'Ghi nhận thu nợ' : 'Ghi nhận trả nợ'}
                               </Text>
                             </View>
@@ -534,7 +542,7 @@ export const DebtsScreen: React.FC = () => {
                           >
                             <View style={styles.qrBtnInner}>
                               <Ionicons name="receipt-outline" size={15} color="#000000" />
-                              <Text style={styles.qrBtnText}>
+                              <Text style={styles.qrBtnText} numberOfLines={1}>
                                 In bill / QR
                                 {debts.filter(
                                   (d) =>
@@ -562,7 +570,7 @@ export const DebtsScreen: React.FC = () => {
                             >
                               <View style={[styles.qrBtnInner, { backgroundColor: '#E0F2FE' }]}>
                                 <Ionicons name="swap-horizontal-outline" size={15} color="#0369A1" />
-                                <Text style={[styles.qrBtnText, { color: '#0369A1' }]}>Cấn nợ</Text>
+                                <Text style={[styles.qrBtnText, { color: '#0369A1' }]} numberOfLines={1}>Cấn nợ</Text>
                               </View>
                             </Pressable>
                           )}
@@ -1031,11 +1039,13 @@ const styles = StyleSheet.create({
   },
   cardActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
   payBtnShadow: {
     flex: 1,
+    minWidth: 160,
     backgroundColor: '#000000',
     borderRadius: 10,
   },
@@ -1044,16 +1054,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    paddingHorizontal: 10,
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 2,
     borderColor: '#000000',
+    overflow: 'hidden',
     transform: [{ translateX: -2 }, { translateY: -2 }],
   },
   payBtnText: {
     fontSize: 12,
     fontWeight: '900',
     color: '#000000',
+    flexShrink: 1,
   },
   settledBanner: {
     flex: 1,
@@ -1155,6 +1168,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#000000',
     backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
     transform: [{ translateX: -1.5 }, { translateY: -1.5 }],
   },
   qrBtnText: {

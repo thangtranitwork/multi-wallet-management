@@ -289,7 +289,7 @@ export async function importAllData(
             dp.id,
             dp.debt_id,
             Math.round(dp.amount || 0),
-            dp.wallet_id,
+            dp.wallet_id || null,
             dp.paid_at || new Date().toISOString(),
             dp.note ?? null,
           ]

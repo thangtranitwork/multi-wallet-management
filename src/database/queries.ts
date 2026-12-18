@@ -1301,7 +1301,7 @@ export async function offsetDebtsForPerson(
         await db.runAsync(
           `INSERT INTO debt_payments (id, debt_id, amount, wallet_id, paid_at, note)
            VALUES (?, ?, ?, ?, ?, ?)`,
-          [generateId('dp'), debt.id, deduct, '', now, 'Cấn trừ nợ']
+          [generateId('dp'), debt.id, deduct, null, now, 'Cấn trừ nợ']
         );
 
         if (newStatus === 'settled') {
