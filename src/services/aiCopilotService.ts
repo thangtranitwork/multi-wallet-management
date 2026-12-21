@@ -3,7 +3,11 @@ import dayjs from 'dayjs';
 import * as Speech from 'expo-speech';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Category, Wallet, ReceiptItem, BillAdjustment, BillMember } from '../types';
-import { normalizeToIsoString } from '../utils/dateUtils';
+import {
+  formatLocalIsoWithOffset,
+  getLocalTimezoneOffset,
+  normalizeToIsoString,
+} from '../utils/dateUtils';
 import {
   getGeminiApiKey,
   getPreferredGeminiModel,
@@ -754,10 +758,16 @@ ${mappings
     }
   } catch {}
 
+  const nowDate = now.toDate();
+  const tzOffset = getLocalTimezoneOffset(nowDate);
+  const localIso = formatLocalIsoWithOffset(nowDate);
+  const todayStr = now.format('YYYY-MM-DD');
+
   return `
 THÔNG TIN TÀI CHÍNH THỰC TẾ TRONG HỆ THỐNG:
-- Thời gian hiện tại: ${now.format('dddd, DD/MM/YYYY HH:mm:ss')} (Giờ Việt Nam)
-- Chuỗi thời gian chuẩn ISO 8601 UTC hiện tại: "${now.toISOString()}"
+- Thời gian hiện tại (giờ địa phương của người dùng, múi giờ ${tzOffset}): ${now.format('dddd, DD/MM/YYYY HH:mm:ss')}
+- Chuỗi thời gian ISO 8601 kèm múi giờ địa phương hiện tại: "${localIso}"
+- Múi giờ của người dùng: ${tzOffset} (Ví dụ: khi người dùng nói "17h" hoặc "5h chiều", hiểu là 17:00 theo múi giờ ${tzOffset} -> "${todayStr}T17:00:00${tzOffset}")
 - TỔNG TÀI SẢN TẤT CẢ CÁC VÍ: ${totalBalance.toLocaleString('vi-VN')} ₫
 DANH SÁCH VÍ:
 ${walletLines.join('\n')}
@@ -782,7 +792,10 @@ function buildCopilotSystemInstruction(
   context: string,
   personality: CopilotPersonality
 ): string {
-  const currentIso = new Date().toISOString();
+  const nowDate = new Date();
+  const tzOffset = getLocalTimezoneOffset(nowDate);
+  const currentLocalIso = formatLocalIsoWithOffset(nowDate);
+  const todayDateStr = currentLocalIso.slice(0, 10);
   return `
 Bạn là "Trợ lý Tài chính AI" (Financial Copilot) của ứng dụng MultiWallet.
 
@@ -799,10 +812,13 @@ ${personality.promptInstruction}
 
 ${context}
 
-QUY TẮC ĐỊNH DẠNG THỜI GIAN (transacted_at):
-- Trường "transacted_at" BẮT BUỘC trả về chuỗi ISO 8601 UTC (ví dụ: "${currentIso}").
-- Nếu người dùng ghi chép chi tiêu lúc này (không nhắc tới giờ trong quá khứ/tương lai), mặc định lấy chính xác thời điểm hiện tại: "${currentIso}".
-- Nếu người dùng nhắc tới thời điểm cụ thể (ví dụ "hôm qua 18h", "trưa nay 12:30", "hóa đơn 30/09"), tính toán và trả về chuỗi ISO 8601 UTC tương ứng.
+QUY TẮC ĐỊNH DẠNG THỜI GIAN (transacted_at, new_transacted_at):
+- Múi giờ hiện tại của người dùng là ${tzOffset}. Mọi giờ người dùng nhắc đến (ví dụ "17h", "12:30 trưa nay", "8h tối hôm qua") ĐỀU LÀ giờ địa phương theo múi giờ ${tzOffset}, KHÔNG PHẢI UTC (+00:00).
+- Trường "transacted_at" / "new_transacted_at" BẮT BUỘC trả về chuỗi ISO 8601 KÈM OFFSET MÚI GIỜ ${tzOffset} (ví dụ: "${currentLocalIso}").
+- TUYỆT ĐỐI KHÔNG tự đổi sang UTC và KHÔNG thêm chữ "Z" ở cuối (hệ thống sẽ tự chuyển đổi từ ${tzOffset} sang UTC).
+- Nếu người dùng ghi chép chi tiêu lúc này (không nhắc tới giờ trong quá khứ/tương lai), mặc định lấy chính xác thời điểm hiện tại: "${currentLocalIso}".
+- Ví dụ: nếu người dùng nói "17h" hoặc "5h chiều nay", trả về "${todayDateStr}T17:00:00${tzOffset}" (KHÔNG trả về "${todayDateStr}T17:00:00Z").
+- Nếu người dùng nhắc tới thời điểm cụ thể (ví dụ "hôm qua 18h", "trưa nay 12:30", "hóa đơn 30/09"), trả về chuỗi "YYYY-MM-DDTHH:mm:ss${tzOffset}" tương ứng.
 
 QUY TẮC PHÂN LOẠI Ý ĐỊNH (INTENT):
 1. INTENT "create_transaction": Ghi nhận 1 KHOẢN DUY NHẤT chi tiêu hoặc thu nhập.
@@ -1472,8 +1488,9 @@ Hãy nghe đoạn âm thanh tiếng Việt này và phân tích kèm theo bất 
 
       const parsed = cleanAndParseJSON(rawText);
 
-      // Điền thêm icon & màu danh mục cho transaction đơn lẻ
+      // Chuẩn hóa thời gian và điền thêm icon & màu danh mục cho transaction đơn lẻ
       if (parsed.transaction) {
+        parsed.transaction.transacted_at = normalizeToIsoString(parsed.transaction.transacted_at);
         parsed.transaction.adjustments = sanitizeAdjustments(parsed.transaction.adjustments);
         parsed.transaction.members = sanitizeMembers(parsed.transaction.members);
         if (parsed.transaction.category_id) {
@@ -1485,9 +1502,10 @@ Hãy nghe đoạn âm thanh tiếng Việt này và phân tích kèm theo bất 
         }
       }
 
-      // Điền thêm icon & màu danh mục cho mảng transactions
+      // Chuẩn hóa thời gian và điền thêm icon & màu danh mục cho mảng transactions
       if (Array.isArray(parsed.transactions)) {
         parsed.transactions.forEach((tx: CopilotParsedTransaction) => {
+          tx.transacted_at = normalizeToIsoString(tx.transacted_at);
           tx.adjustments = sanitizeAdjustments(tx.adjustments);
           tx.members = sanitizeMembers(tx.members);
           if (tx.category_id) {
@@ -1504,8 +1522,9 @@ Hãy nghe đoạn âm thanh tiếng Việt này và phân tích kèm theo bất 
         });
       }
 
-      // Điền wallet names cho transfer nếu thiếu
+      // Chuẩn hóa thời gian và điền wallet names cho transfer nếu thiếu
       if (parsed.transfer) {
+        parsed.transfer.transacted_at = normalizeToIsoString(parsed.transfer.transacted_at);
         if (!parsed.transfer.from_wallet_name && parsed.transfer.from_wallet_id) {
           const w = wallets.find(w => w.id === parsed.transfer.from_wallet_id);
           if (w) parsed.transfer.from_wallet_name = w.name;
@@ -1532,8 +1551,13 @@ Hãy nghe đoạn âm thanh tiếng Việt này và phân tích kèm theo bất 
         }
       }
 
-      // Điền names cho update_transaction
+      // Chuẩn hóa thời gian và điền names cho update_transaction
       if (parsed.update_transaction) {
+        if (parsed.update_transaction.new_transacted_at) {
+          parsed.update_transaction.new_transacted_at = normalizeToIsoString(
+            parsed.update_transaction.new_transacted_at
+          );
+        }
         if (parsed.update_transaction.new_wallet_id && !parsed.update_transaction.new_wallet_name) {
           const w = wallets.find(w => w.id === parsed.update_transaction.new_wallet_id);
           if (w) parsed.update_transaction.new_wallet_name = w.name;
@@ -1542,6 +1566,13 @@ Hãy nghe đoạn âm thanh tiếng Việt này và phân tích kèm theo bất 
           const c = categories.find(c => c.id === parsed.update_transaction.new_category_id);
           if (c) parsed.update_transaction.new_category_name = c.name;
         }
+      }
+
+      // Chuẩn hóa thời gian cho delete_transaction
+      if (parsed.delete_transaction && parsed.delete_transaction.transacted_at) {
+        parsed.delete_transaction.transacted_at = normalizeToIsoString(
+          parsed.delete_transaction.transacted_at
+        );
       }
 
       return {

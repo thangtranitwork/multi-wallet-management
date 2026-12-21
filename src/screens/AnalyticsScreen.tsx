@@ -18,6 +18,7 @@ import {
   AdvancedAnalyticsMetrics,
   DailyAssetPoint,
   MultiMonthComparisonResult,
+  PeriodComparisonSummary,
 } from '../database/queries';
 import { hapticLight } from '../utils/haptics';
 import { useCustomAlert } from '../components/CustomAlertModal';
@@ -56,6 +57,7 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
   const [isFullMonth, setIsFullMonth] = useState<boolean>(false);
   const [rangeData, setRangeData] = useState<RangeAnalytics | null>(null);
   const [advancedData, setAdvancedData] = useState<AdvancedAnalyticsMetrics | null>(null);
+  const [periodComparison, setPeriodComparison] = useState<PeriodComparisonSummary | null>(null);
   const [assetTrajectory, setAssetTrajectory] = useState<DailyAssetPoint[]>([]);
   const [loadingRange, setLoadingRange] = useState<boolean>(true);
 
@@ -128,8 +130,67 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
         selectedRange === 'month' ? isFullMonth : false
       );
       const trajectory = await queries.getDailyAssetTrajectory(db, summary?.totalAssets || 0, start, end);
+
+      // Tính so sánh với kỳ trước đến cùng ngày (MTD / WTD / YTD)
+      let comparison: PeriodComparisonSummary | null = null;
+      const now = dayjs();
+      if (selectedRange === 'week') {
+        const curStart = now.startOf('week');
+        const curEnd = now.endOf('day');
+        const prevStart = curStart.subtract(1, 'week');
+        const prevEnd = now.subtract(1, 'week').endOf('day');
+        comparison = await queries.getPeriodComparisonSummary(
+          db,
+          curStart.toISOString(),
+          curEnd.toISOString(),
+          prevStart.toISOString(),
+          prevEnd.toISOString(),
+          `cùng kỳ tuần trước (${prevStart.format('DD/MM')}–${prevEnd.format('DD/MM')})`
+        );
+      } else if (selectedRange === 'month') {
+        const curStart = now.startOf('month');
+        const curEnd = now.endOf('day');
+        const prevMonth = now.subtract(1, 'month');
+        const cutoffDay = Math.min(now.date(), prevMonth.daysInMonth());
+        const prevStart = prevMonth.startOf('month');
+        const prevEnd = prevMonth.date(cutoffDay).endOf('day');
+        comparison = await queries.getPeriodComparisonSummary(
+          db,
+          curStart.toISOString(),
+          curEnd.toISOString(),
+          prevStart.toISOString(),
+          prevEnd.toISOString(),
+          `ngày 1–${cutoffDay}/${prevMonth.format('MM')} (tháng trước)`
+        );
+      } else if (selectedRange === 'last_month') {
+        const lastM = now.subtract(1, 'month');
+        const twoMonthsAgo = now.subtract(2, 'month');
+        comparison = await queries.getPeriodComparisonSummary(
+          db,
+          lastM.startOf('month').toISOString(),
+          lastM.endOf('month').toISOString(),
+          twoMonthsAgo.startOf('month').toISOString(),
+          twoMonthsAgo.endOf('month').toISOString(),
+          `tháng ${twoMonthsAgo.format('MM/YYYY')}`
+        );
+      } else if (selectedRange === 'year') {
+        const curStart = now.startOf('year');
+        const curEnd = now.endOf('day');
+        const prevStart = curStart.subtract(1, 'year');
+        const prevEnd = now.subtract(1, 'year').endOf('day');
+        comparison = await queries.getPeriodComparisonSummary(
+          db,
+          curStart.toISOString(),
+          curEnd.toISOString(),
+          prevStart.toISOString(),
+          prevEnd.toISOString(),
+          `cùng kỳ năm ${prevStart.year()}`
+        );
+      }
+
       setRangeData(data);
       setAdvancedData(advanced);
+      setPeriodComparison(comparison);
       setAssetTrajectory(trajectory);
     } catch (err) {
       console.warn('Lỗi tải dữ liệu phân tích:', err);
@@ -278,7 +339,7 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterContent}
+            contentContainerStyle={styles.overviewFilterContent}
           >
             {TIME_RANGES.map(item => {
               const isSelected = selectedRange === item.key;
@@ -296,13 +357,13 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
                 >
                   <View
                     style={[
-                      styles.filterChipInner,
+                      styles.overviewFilterChipInner,
                       isSelected && styles.filterChipInnerActive,
                     ]}
                   >
                     <Text
                       style={[
-                        styles.filterChipText,
+                        styles.overviewFilterChipText,
                         isSelected && styles.filterChipTextActive,
                       ]}
                     >
@@ -395,6 +456,7 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
           <AnalyticsOverviewTab
             rangeData={rangeData}
             advancedData={advancedData}
+            periodComparison={periodComparison}
             assetTrajectory={assetTrajectory}
             loadingRange={loadingRange}
             selectedRange={selectedRange}
@@ -508,7 +570,33 @@ const styles = StyleSheet.create({
   },
   filterContent: {
     paddingHorizontal: 16,
+    paddingTop: 3,
+    paddingBottom: 2,
     gap: 10,
+    alignItems: 'center',
+  },
+  overviewFilterContent: {
+    paddingHorizontal: 14,
+    paddingTop: 3,
+    paddingBottom: 2,
+    gap: 6,
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  overviewFilterChipInner: {
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#000000',
+    transform: [{ translateX: -2 }, { translateY: -2 }],
+  },
+  overviewFilterChipText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#000000',
   },
   filterChipShadow: {
     backgroundColor: '#000000',

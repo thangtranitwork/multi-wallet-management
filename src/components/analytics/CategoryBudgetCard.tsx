@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CategorySpending } from '../../types';
-import { THEME, formatVND } from '../../constants';
+import { THEME, formatCompactVND, formatVND } from '../../constants';
 import { hapticLight } from '../../utils/haptics';
 import { CategoryPieChart } from '../CategoryPieChart';
 
@@ -12,15 +12,17 @@ interface CategoryBudgetCardProps {
   isBalanceHidden?: boolean;
 }
 
-type ViewMode = 'list' | 'pie';
+type ViewMode = 'pie' | 'bar' | 'list';
 
 export const CategoryBudgetCard: React.FC<CategoryBudgetCardProps> = ({
   categorySpendings,
   totalExpense,
   isBalanceHidden = false,
 }) => {
-  const [viewMode, setViewMode] = useState<ViewMode>(
-    categorySpendings.length < 6 && categorySpendings.length > 0 ? 'pie' : 'list'
+  const [viewMode, setViewMode] = useState<ViewMode>('pie');
+  const maxCategoryAmount = Math.max(
+    ...categorySpendings.map(c => c.total_amount),
+    1
   );
 
   return (
@@ -56,6 +58,31 @@ export const CategoryBudgetCard: React.FC<CategoryBudgetCardProps> = ({
                   ]}
                 >
                   Tròn
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.viewToggleBtn,
+                  viewMode === 'bar' && styles.viewToggleBtnActive,
+                ]}
+                onPress={() => {
+                  hapticLight();
+                  setViewMode('bar');
+                }}
+              >
+                <Ionicons
+                  name="bar-chart"
+                  size={12}
+                  color={viewMode === 'bar' ? '#000000' : '#6B7280'}
+                />
+                <Text
+                  style={[
+                    styles.viewToggleText,
+                    viewMode === 'bar' && styles.viewToggleTextActive,
+                  ]}
+                >
+                  Cột
                 </Text>
               </Pressable>
 
@@ -103,6 +130,53 @@ export const CategoryBudgetCard: React.FC<CategoryBudgetCardProps> = ({
               totalAmount={totalExpense}
               isBalanceHidden={isBalanceHidden}
             />
+          ) : viewMode === 'bar' ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={[
+                styles.catBarChartContent,
+                categorySpendings.length <= 5 && { flexGrow: 1, justifyContent: 'space-around' },
+              ]}
+            >
+              {categorySpendings.map(cat => {
+                const barHeight = Math.max(
+                  8,
+                  Math.round((cat.total_amount / maxCategoryAmount) * 140)
+                );
+                return (
+                  <View key={cat.category_id} style={styles.catBarCol}>
+                    <Text style={styles.catBarValText} numberOfLines={1}>
+                      {isBalanceHidden ? '••' : formatCompactVND(cat.total_amount)}
+                    </Text>
+                    <View
+                      style={[
+                        styles.catBarRect,
+                        {
+                          height: barHeight,
+                          backgroundColor: cat.category_color || THEME.primary,
+                        },
+                      ]}
+                    />
+                    <View
+                      style={[
+                        styles.catBarIconWrap,
+                        { backgroundColor: cat.category_color || THEME.primary },
+                      ]}
+                    >
+                      <Ionicons
+                        name={(cat.category_icon as any) || 'pricetag-outline'}
+                        size={12}
+                        color="#FFFFFF"
+                      />
+                    </View>
+                    <Text style={styles.catBarLabel} numberOfLines={2}>
+                      {cat.category_name}
+                    </Text>
+                  </View>
+                );
+              })}
+            </ScrollView>
           ) : (
             <View style={styles.listContainer}>
               {categorySpendings.map(cat => {
@@ -385,5 +459,46 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#9CA3AF',
+  },
+  catBarChartContent: {
+    alignItems: 'flex-end',
+    paddingTop: 12,
+    paddingBottom: 6,
+    gap: 12,
+  },
+  catBarCol: {
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    width: 56,
+  },
+  catBarValText: {
+    fontSize: 9.5,
+    fontWeight: '900',
+    color: '#000000',
+    marginBottom: 4,
+  },
+  catBarRect: {
+    width: 28,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: '#000000',
+  },
+  catBarIconWrap: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: '#000000',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 6,
+  },
+  catBarLabel: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#111827',
+    textAlign: 'center',
+    marginTop: 3,
+    lineHeight: 12,
   },
 });

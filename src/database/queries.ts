@@ -170,6 +170,7 @@ export async function deleteWallet(
 export interface GetTransactionsOptions {
   walletId?: string | null;
   type?: string;
+  categoryId?: string | null;
   searchQuery?: string;
   startDate?: string | null;
   endDate?: string | null;
@@ -187,6 +188,11 @@ function buildTransactionFilterSql(options?: GetTransactionsOptions): {
   if (options?.walletId) {
     whereClause += ' AND (t.wallet_id = ? OR t.to_wallet_id = ?)';
     params.push(options.walletId, options.walletId);
+  }
+
+  if (options?.categoryId) {
+    whereClause += ' AND t.category_id = ?';
+    params.push(options.categoryId);
   }
 
   if (options?.startDate) {
@@ -2242,14 +2248,90 @@ export interface MultiMonthComparisonItem {
   expense: number;
   net: number;
   expense_diff_percent: number | null;
+  comparison_note?: string;
+}
+
+export interface MultiMonthDailyItem {
+  date: string; // YYYY-MM-DD
+  label: string; // DD/MM
+  month: string; // YYYY-MM
+  income: number;
+  expense: number;
+  net: number;
 }
 
 export interface MultiMonthComparisonResult {
   items: MultiMonthComparisonItem[];
+  dailyItems: MultiMonthDailyItem[];
   totalIncome: number;
   totalExpense: number;
   avgExpense: number;
   maxAmount: number;
+  maxDailyAmount: number;
+}
+
+export interface PeriodComparisonSummary {
+  currentIncome: number;
+  currentExpense: number;
+  prevIncome: number;
+  prevExpense: number;
+  incomeDiffPercent: number | null;
+  expenseDiffPercent: number | null;
+  comparisonLabel: string;
+}
+
+function calcDiffPercent(current: number, previous: number): number | null {
+  if (previous > 0) {
+    return Math.round(((current - previous) / previous) * 100);
+  }
+  if (current > 0) return 100;
+  return 0;
+}
+
+/**
+ * So sánh thu/chi kỳ hiện tại với kỳ trước (hỗ trợ cắt cùng ngày MTD / WTD / YTD).
+ */
+export async function getPeriodComparisonSummary(
+  db: SQLite.SQLiteDatabase,
+  currentStart: string,
+  currentEnd: string,
+  prevStart: string,
+  prevEnd: string,
+  comparisonLabel: string
+): Promise<PeriodComparisonSummary> {
+  const [curInc, curExp, prevInc, prevExp] = await Promise.all([
+    db.getFirstAsync<{ total: number | null }>(
+      `SELECT SUM(amount) as total FROM transactions WHERE type = 'income' AND transacted_at >= ? AND transacted_at <= ?`,
+      [currentStart, currentEnd]
+    ),
+    db.getFirstAsync<{ total: number | null }>(
+      `SELECT SUM(amount) as total FROM transactions WHERE type = 'expense' AND transacted_at >= ? AND transacted_at <= ?`,
+      [currentStart, currentEnd]
+    ),
+    db.getFirstAsync<{ total: number | null }>(
+      `SELECT SUM(amount) as total FROM transactions WHERE type = 'income' AND transacted_at >= ? AND transacted_at <= ?`,
+      [prevStart, prevEnd]
+    ),
+    db.getFirstAsync<{ total: number | null }>(
+      `SELECT SUM(amount) as total FROM transactions WHERE type = 'expense' AND transacted_at >= ? AND transacted_at <= ?`,
+      [prevStart, prevEnd]
+    ),
+  ]);
+
+  const currentIncome = Math.round(curInc?.total || 0);
+  const currentExpense = Math.round(curExp?.total || 0);
+  const prevIncome = Math.round(prevInc?.total || 0);
+  const prevExpense = Math.round(prevExp?.total || 0);
+
+  return {
+    currentIncome,
+    currentExpense,
+    prevIncome,
+    prevExpense,
+    incomeDiffPercent: calcDiffPercent(currentIncome, prevIncome),
+    expenseDiffPercent: calcDiffPercent(currentExpense, prevExpense),
+    comparisonLabel,
+  };
 }
 
 export async function getMultiMonthComparison(
@@ -2262,15 +2344,20 @@ export async function getMultiMonthComparison(
 
   const years = new Set(uniqueSorted.map((m) => m.substring(0, 4)));
   const includeYear = years.size > 1;
+  const now = dayjs();
+  const currentYm = now.format('YYYY-MM');
 
   const items: MultiMonthComparisonItem[] = [];
+  const dailyItems: MultiMonthDailyItem[] = [];
   let maxAmount = 0;
+  let maxDailyAmount = 0;
   let totalIncome = 0;
   let totalExpense = 0;
 
   for (let i = 0; i < uniqueSorted.length; i++) {
     const ym = uniqueSorted[i];
     const base = dayjs(`${ym}-01`);
+    const isCurrentMonth = ym === currentYm;
     const startIso = base.startOf('month').toISOString();
     const endIso = base.endOf('month').toISOString();
 
@@ -2288,15 +2375,23 @@ export async function getMultiMonthComparison(
     const net = income - expense;
 
     let expenseDiffPercent: number | null = null;
+    let comparisonNote: string | undefined;
     if (i > 0) {
-      const prevExpense = items[i - 1].expense;
-      if (prevExpense > 0) {
-        expenseDiffPercent = Math.round(((expense - prevExpense) / prevExpense) * 100);
-      } else if (expense > 0) {
-        expenseDiffPercent = 100;
-      } else {
-        expenseDiffPercent = 0;
+      let prevExpense = items[i - 1].expense;
+      // Nếu tháng hiện tại đang diễn ra, so sánh với kỳ trước tính đến cùng ngày trong tháng
+      if (isCurrentMonth) {
+        const prevYm = uniqueSorted[i - 1];
+        const prevBase = dayjs(`${prevYm}-01`);
+        const cutoffDay = Math.min(now.date(), prevBase.daysInMonth());
+        const prevCutoffEnd = prevBase.date(cutoffDay).endOf('day').toISOString();
+        const prevSameDayRes = await db.getFirstAsync<{ total: number | null }>(
+          `SELECT SUM(amount) as total FROM transactions WHERE type = 'expense' AND transacted_at >= ? AND transacted_at <= ?`,
+          [prevBase.startOf('month').toISOString(), prevCutoffEnd]
+        );
+        prevExpense = Math.round(prevSameDayRes?.total || 0);
+        comparisonNote = `đến ngày ${cutoffDay}`;
       }
+      expenseDiffPercent = calcDiffPercent(expense, prevExpense);
     }
 
     const monthNum = base.month() + 1;
@@ -2309,7 +2404,49 @@ export async function getMultiMonthComparison(
       expense,
       net,
       expense_diff_percent: expenseDiffPercent,
+      comparison_note: comparisonNote,
     });
+
+    // Dữ liệu theo từng ngày cho mode "Theo ngày"
+    const dailyRows = await db.getAllAsync<{
+      type: string;
+      amount: number;
+      transacted_at: string;
+    }>(
+      `SELECT type, amount, transacted_at FROM transactions
+       WHERE type IN ('income', 'expense') AND transacted_at >= ? AND transacted_at <= ?`,
+      [startIso, endIso]
+    );
+
+    const dayMap = new Map<string, { income: number; expense: number }>();
+    const totalDaysInMonth = base.daysInMonth();
+    const lastDayToShow = isCurrentMonth ? Math.min(now.date(), totalDaysInMonth) : totalDaysInMonth;
+    for (let d = 1; d <= lastDayToShow; d++) {
+      const dateStr = base.date(d).format('YYYY-MM-DD');
+      dayMap.set(dateStr, { income: 0, expense: 0 });
+    }
+    for (const row of dailyRows) {
+      const dateStr = dayjs(row.transacted_at).format('YYYY-MM-DD');
+      const existing = dayMap.get(dateStr) || { income: 0, expense: 0 };
+      if (row.type === 'income') existing.income += Math.round(row.amount || 0);
+      else if (row.type === 'expense') existing.expense += Math.round(row.amount || 0);
+      dayMap.set(dateStr, existing);
+    }
+
+    const sortedDates = Array.from(dayMap.keys()).sort();
+    for (const dateStr of sortedDates) {
+      const entry = dayMap.get(dateStr)!;
+      if (entry.income > maxDailyAmount) maxDailyAmount = entry.income;
+      if (entry.expense > maxDailyAmount) maxDailyAmount = entry.expense;
+      dailyItems.push({
+        date: dateStr,
+        label: dayjs(dateStr).format('DD/MM'),
+        month: ym,
+        income: entry.income,
+        expense: entry.expense,
+        net: entry.income - entry.expense,
+      });
+    }
 
     totalIncome += income;
     totalExpense += expense;
@@ -2319,10 +2456,12 @@ export async function getMultiMonthComparison(
 
   return {
     items,
+    dailyItems,
     totalIncome,
     totalExpense,
     avgExpense: items.length > 0 ? Math.round(totalExpense / items.length) : 0,
     maxAmount: Math.max(maxAmount, 1),
+    maxDailyAmount: Math.max(maxDailyAmount, 1),
   };
 }
 

@@ -509,86 +509,153 @@ export const DebtsScreen: React.FC = () => {
                     </View>
 
                     {/* Bottom Action Row */}
-                    <View style={styles.cardActionsRow}>
-                      {!isSettled ? (
-                        <>
-                          <Pressable
-                            style={styles.payBtnShadow}
-                            onPress={() => setTargetPaymentDebt(debt)}
-                          >
-                            <View
-                              style={[
-                                styles.payBtnInner,
-                                {
-                                  backgroundColor:
-                                    activeTab === 'lend' ? THEME.primary : THEME.popYellow,
-                                },
-                              ]}
-                            >
-                              <Ionicons
-                                name={activeTab === 'lend' ? 'cash-outline' : 'send-outline'}
-                                size={15}
-                                color="#000000"
-                              />
-                              <Text style={styles.payBtnText} numberOfLines={1}>
-                                {activeTab === 'lend' ? 'Ghi nhận thu nợ' : 'Ghi nhận trả nợ'}
-                              </Text>
-                            </View>
-                          </Pressable>
+                    {(() => {
+                      const hasOffset =
+                        (offsetMap.get(debt.person_name.trim().toLowerCase())?.offsetAmount || 0) > 0;
+                      const samePersonCount = debts.filter(
+                        (d) =>
+                          d.person_name.trim().toLowerCase() ===
+                            debt.person_name.trim().toLowerCase() &&
+                          d.type === debt.type &&
+                          d.status !== 'settled'
+                      ).length;
+                      const printBillLabel =
+                        samePersonCount > 1 ? `In bill (${samePersonCount})` : 'In bill';
 
-                          <Pressable
-                            style={styles.qrBtnShadow}
-                            onPress={() => setQrDebt(debt)}
-                          >
-                            <View style={styles.qrBtnInner}>
-                              <Ionicons name="receipt-outline" size={15} color="#000000" />
-                              <Text style={styles.qrBtnText} numberOfLines={1}>
-                                In bill / QR
-                                {debts.filter(
-                                  (d) =>
-                                    d.person_name.trim().toLowerCase() === debt.person_name.trim().toLowerCase() &&
-                                    d.type === debt.type &&
-                                    d.status !== 'settled'
-                                ).length > 1
-                                  ? ` (${
-                                      debts.filter(
-                                        (d) =>
-                                          d.person_name.trim().toLowerCase() === debt.person_name.trim().toLowerCase() &&
-                                          d.type === debt.type &&
-                                          d.status !== 'settled'
-                                      ).length
-                                    })`
-                                  : ''}
-                              </Text>
-                            </View>
-                          </Pressable>
+                      if (!isSettled && hasOffset) {
+                        return (
+                          <View style={styles.cardActionsGrid}>
+                            <View style={styles.cardActionsGridRow}>
+                              <Pressable
+                                style={styles.gridBtnShadow}
+                                onPress={() => setTargetPaymentDebt(debt)}
+                              >
+                                <View
+                                  style={[
+                                    styles.gridBtnInner,
+                                    {
+                                      backgroundColor:
+                                        activeTab === 'lend' ? THEME.primary : THEME.popYellow,
+                                    },
+                                  ]}
+                                >
+                                  <Ionicons
+                                    name={activeTab === 'lend' ? 'cash-outline' : 'send-outline'}
+                                    size={15}
+                                    color="#000000"
+                                  />
+                                  <Text style={styles.payBtnText} numberOfLines={1}>
+                                    {activeTab === 'lend' ? 'Thu nợ' : 'Trả nợ'}
+                                  </Text>
+                                </View>
+                              </Pressable>
 
-                          {(offsetMap.get(debt.person_name.trim().toLowerCase())?.offsetAmount || 0) > 0 && (
-                            <Pressable
-                              style={styles.qrBtnShadow}
-                              onPress={() => handleOffsetDebt(debt.person_name)}
-                            >
-                              <View style={[styles.qrBtnInner, { backgroundColor: '#E0F2FE' }]}>
-                                <Ionicons name="swap-horizontal-outline" size={15} color="#0369A1" />
-                                <Text style={[styles.qrBtnText, { color: '#0369A1' }]} numberOfLines={1}>Cấn nợ</Text>
-                              </View>
-                            </Pressable>
+                              <Pressable
+                                style={styles.gridBtnShadow}
+                                onPress={() => setQrDebt(debt)}
+                              >
+                                <View style={styles.gridBtnInner}>
+                                  <Ionicons name="receipt-outline" size={15} color="#000000" />
+                                  <Text style={styles.qrBtnText} numberOfLines={1}>
+                                    {printBillLabel}
+                                  </Text>
+                                </View>
+                              </Pressable>
+                            </View>
+
+                            <View style={styles.cardActionsGridRow}>
+                              <Pressable
+                                style={styles.gridBtnShadow}
+                                onPress={() => handleOffsetDebt(debt.person_name)}
+                              >
+                                <View
+                                  style={[styles.gridBtnInner, { backgroundColor: '#E0F2FE' }]}
+                                >
+                                  <Ionicons
+                                    name="swap-horizontal-outline"
+                                    size={15}
+                                    color="#0369A1"
+                                  />
+                                  <Text
+                                    style={[styles.qrBtnText, { color: '#0369A1' }]}
+                                    numberOfLines={1}
+                                  >
+                                    Cấn nợ
+                                  </Text>
+                                </View>
+                              </Pressable>
+
+                              <Pressable
+                                style={styles.gridBtnShadow}
+                                onPress={() => handleDeleteDebt(debt)}
+                              >
+                                <View
+                                  style={[styles.gridBtnInner, { backgroundColor: '#F3F4F6' }]}
+                                >
+                                  <Ionicons name="trash-outline" size={16} color="#6B7280" />
+                                </View>
+                              </Pressable>
+                            </View>
+                          </View>
+                        );
+                      }
+
+                      return (
+                        <View style={styles.cardActionsRow}>
+                          {!isSettled ? (
+                            <>
+                              <Pressable
+                                style={styles.payBtnShadow}
+                                onPress={() => setTargetPaymentDebt(debt)}
+                              >
+                                <View
+                                  style={[
+                                    styles.payBtnInner,
+                                    {
+                                      backgroundColor:
+                                        activeTab === 'lend' ? THEME.primary : THEME.popYellow,
+                                    },
+                                  ]}
+                                >
+                                  <Ionicons
+                                    name={activeTab === 'lend' ? 'cash-outline' : 'send-outline'}
+                                    size={15}
+                                    color="#000000"
+                                  />
+                                  <Text style={styles.payBtnText} numberOfLines={1}>
+                                    {activeTab === 'lend' ? 'Thu nợ' : 'Trả nợ'}
+                                  </Text>
+                                </View>
+                              </Pressable>
+
+                              <Pressable
+                                style={styles.qrBtnShadow}
+                                onPress={() => setQrDebt(debt)}
+                              >
+                                <View style={styles.qrBtnInner}>
+                                  <Ionicons name="receipt-outline" size={15} color="#000000" />
+                                  <Text style={styles.qrBtnText} numberOfLines={1}>
+                                    {printBillLabel}
+                                  </Text>
+                                </View>
+                              </Pressable>
+                            </>
+                          ) : (
+                            <View style={styles.settledBanner}>
+                              <Ionicons name="checkmark-circle" size={16} color="#15803D" />
+                              <Text style={styles.settledBannerText}>Đã thanh toán đủ</Text>
+                            </View>
                           )}
-                        </>
-                      ) : (
-                        <View style={styles.settledBanner}>
-                          <Ionicons name="checkmark-circle" size={16} color="#15803D" />
-                          <Text style={styles.settledBannerText}>Đã thanh toán đủ</Text>
-                        </View>
-                      )}
 
-                      <Pressable
-                        style={styles.deleteSquircleBtn}
-                        onPress={() => handleDeleteDebt(debt)}
-                      >
-                        <Ionicons name="trash-outline" size={16} color="#6B7280" />
-                      </Pressable>
-                    </View>
+                          <Pressable
+                            style={styles.deleteSquircleBtn}
+                            onPress={() => handleDeleteDebt(debt)}
+                          >
+                            <Ionicons name="trash-outline" size={16} color="#6B7280" />
+                          </Pressable>
+                        </View>
+                      );
+                    })()}
                   </View>
                 </View>
               </View>
@@ -1037,15 +1104,42 @@ const styles = StyleSheet.create({
     color: '#4B5563',
     flex: 1,
   },
+  cardActionsGrid: {
+    gap: 8,
+  },
+  cardActionsGridRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 8,
+  },
+  gridBtnShadow: {
+    flex: 1,
+    backgroundColor: '#000000',
+    borderRadius: 10,
+  },
+  gridBtnInner: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    minHeight: 36,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#000000',
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    transform: [{ translateX: -1.5 }, { translateY: -1.5 }],
+  },
   cardActionsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
   },
   payBtnShadow: {
     flex: 1,
-    minWidth: 160,
     backgroundColor: '#000000',
     borderRadius: 10,
   },
@@ -1155,15 +1249,17 @@ const styles = StyleSheet.create({
     color: '#000000',
   },
   qrBtnShadow: {
+    flex: 1,
     backgroundColor: '#000000',
     borderRadius: 10,
   },
   qrBtnInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 7,
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1.5,
     borderColor: '#000000',

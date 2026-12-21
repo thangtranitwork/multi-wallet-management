@@ -147,3 +147,29 @@ export function parseDateSafe(dateInput?: string | Date | null): Date {
   const dt = new Date(isoStr);
   return isNaN(dt.getTime()) ? new Date() : dt;
 }
+
+/**
+ * Trả về chuỗi offset múi giờ hiện tại của thiết bị theo chuẩn ISO 8601 (ví dụ: "+07:00", "-05:00").
+ */
+export function getLocalTimezoneOffset(date: Date = new Date()): string {
+  const offsetMinutes = -date.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const absMinutes = Math.abs(offsetMinutes);
+  const hours = String(Math.floor(absMinutes / 60)).padStart(2, '0');
+  const minutes = String(absMinutes % 60).padStart(2, '0');
+  return `${sign}${hours}:${minutes}`;
+}
+
+/**
+ * Trả về chuỗi thời gian theo giờ địa phương kèm offset múi giờ (ví dụ: "2026-12-21T13:45:36+07:00").
+ */
+export function formatLocalIsoWithOffset(date: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const year = date.getFullYear();
+  const month = pad(date.getMonth() + 1);
+  const day = pad(date.getDate());
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+  const seconds = pad(date.getSeconds());
+  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${getLocalTimezoneOffset(date)}`;
+}

@@ -30,6 +30,7 @@ export const TransactionsScreen: React.FC = () => {
 
   const {
     wallets,
+    categories,
     transactions,
     isBalanceHidden,
     toggleHideBalance,
@@ -44,6 +45,8 @@ export const TransactionsScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>('all');
+  const [selectedTimeFilter, setSelectedTimeFilter] = useState<string>('all');
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
   const [quickAddVisible, setQuickAddVisible] = useState(false);
   const [splitTargetTx, setSplitTargetTx] = useState<Transaction | null>(null);
   const [selectedDetailTx, setSelectedDetailTx] = useState<Transaction | null>(null);
@@ -73,16 +76,45 @@ export const TransactionsScreen: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  const getDateRangeBounds = useCallback((): { startDate: string | null; endDate: string | null } => {
+    if (activeDateFilter) {
+      return {
+        startDate: dayjs(activeDateFilter).startOf('day').toISOString(),
+        endDate: dayjs(activeDateFilter).endOf('day').toISOString(),
+      };
+    }
+    const now = dayjs();
+    switch (selectedTimeFilter) {
+      case 'today':
+        return { startDate: now.startOf('day').toISOString(), endDate: now.endOf('day').toISOString() };
+      case 'week':
+        return { startDate: now.startOf('week').toISOString(), endDate: now.endOf('week').toISOString() };
+      case 'month':
+        return { startDate: now.startOf('month').toISOString(), endDate: now.endOf('month').toISOString() };
+      case 'last_month': {
+        const lastM = now.subtract(1, 'month');
+        return { startDate: lastM.startOf('month').toISOString(), endDate: lastM.endOf('month').toISOString() };
+      }
+      case 'year':
+        return { startDate: now.startOf('year').toISOString(), endDate: now.endOf('year').toISOString() };
+      case 'all':
+      default:
+        return { startDate: null, endDate: null };
+    }
+  }, [activeDateFilter, selectedTimeFilter]);
+
   // Fetch initial page directly from SQLite database
   const loadInitialData = useCallback(async () => {
     try {
       setIsLoadingFirstPage(true);
+      const { startDate, endDate } = getDateRangeBounds();
       const filterOpts: queries.GetTransactionsOptions = {
         walletId: activeWalletFilter,
         type: selectedTypeFilter,
+        categoryId: selectedCategoryFilter,
         searchQuery: debouncedSearch,
-        startDate: activeDateFilter ? dayjs(activeDateFilter).startOf('day').toISOString() : null,
-        endDate: activeDateFilter ? dayjs(activeDateFilter).endOf('day').toISOString() : null,
+        startDate,
+        endDate,
         limit: PAGE_SIZE,
         offset: 0,
       };
@@ -100,7 +132,7 @@ export const TransactionsScreen: React.FC = () => {
     } finally {
       setIsLoadingFirstPage(false);
     }
-  }, [db, activeWalletFilter, activeDateFilter, selectedTypeFilter, debouncedSearch]);
+  }, [db, activeWalletFilter, selectedTypeFilter, selectedCategoryFilter, debouncedSearch, getDateRangeBounds]);
 
   // Reload when filters change or when global transactions change
   useEffect(() => {
@@ -113,12 +145,14 @@ export const TransactionsScreen: React.FC = () => {
     try {
       setIsLoadingMore(true);
       const nextOffset = displayedTransactions.length;
+      const { startDate, endDate } = getDateRangeBounds();
       const filterOpts: queries.GetTransactionsOptions = {
         walletId: activeWalletFilter,
         type: selectedTypeFilter,
+        categoryId: selectedCategoryFilter,
         searchQuery: debouncedSearch,
-        startDate: activeDateFilter ? dayjs(activeDateFilter).startOf('day').toISOString() : null,
-        endDate: activeDateFilter ? dayjs(activeDateFilter).endOf('day').toISOString() : null,
+        startDate,
+        endDate,
         limit: PAGE_SIZE,
         offset: nextOffset,
       };
@@ -185,6 +219,25 @@ export const TransactionsScreen: React.FC = () => {
     })),
   ];
 
+  const timeFilterOptions = [
+    { id: 'all', label: 'Mọi thời gian', icon: 'calendar-outline' },
+    { id: 'today', label: 'Hôm nay', icon: 'today-outline' },
+    { id: 'week', label: 'Tuần này', icon: 'calendar-clear-outline' },
+    { id: 'month', label: 'Tháng này', icon: 'calendar-number-outline' },
+    { id: 'last_month', label: 'Tháng trước', icon: 'time-outline' },
+    { id: 'year', label: 'Năm nay', icon: 'stats-chart-outline' },
+  ];
+
+  const categoryFilterOptions = [
+    { id: null, label: 'Tất cả DM', icon: 'grid-outline' },
+    ...categories.map(c => ({
+      id: c.id,
+      label: c.name,
+      color: c.color || THEME.primary,
+      icon: (c.icon as any) || 'pricetag-outline',
+    })),
+  ];
+
   const selectedTypeLabel =
     typeFilterOptions.find(o => o.id === selectedTypeFilter)?.label || 'Loại GD';
 
@@ -192,6 +245,15 @@ export const TransactionsScreen: React.FC = () => {
     activeWalletFilter === null
       ? 'Tất cả ví'
       : wallets.find(w => w.id === activeWalletFilter)?.name || 'Tất cả ví';
+
+  const selectedTimeLabel = activeDateFilter
+    ? dayjs(activeDateFilter).format('DD/MM/YYYY')
+    : timeFilterOptions.find(o => o.id === selectedTimeFilter)?.label || 'Thời gian';
+
+  const selectedCategoryLabel =
+    selectedCategoryFilter === null
+      ? 'Tất cả DM'
+      : categories.find(c => c.id === selectedCategoryFilter)?.name || 'Danh mục';
 
   const formatVietnameseDateHeader = (date: dayjs.Dayjs) => {
     const raw = date.locale('vi').format('dddd, DD/MM/YYYY');
@@ -315,29 +377,58 @@ export const TransactionsScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* Dropdown Filters Row */}
-      <View style={styles.dropdownFiltersRow}>
-        <NeoDropdown
-          title="Lọc theo loại giao dịch"
-          triggerLabel={selectedTypeLabel}
-          triggerIcon="funnel-outline"
-          isActive={selectedTypeFilter !== 'all'}
-          options={typeFilterOptions}
-          selectedValue={selectedTypeFilter}
-          onSelect={val => setSelectedTypeFilter(val || 'all')}
-          style={{ flex: 1 }}
-        />
+      {/* Dropdown Filters Grid 2x2 */}
+      <View style={styles.dropdownFiltersGrid}>
+        <View style={styles.dropdownFiltersRow}>
+          <NeoDropdown
+            title="Lọc theo loại giao dịch"
+            triggerLabel={selectedTypeLabel}
+            triggerIcon="funnel-outline"
+            isActive={selectedTypeFilter !== 'all'}
+            options={typeFilterOptions}
+            selectedValue={selectedTypeFilter}
+            onSelect={val => setSelectedTypeFilter(val || 'all')}
+            style={{ flex: 1 }}
+          />
 
-        <NeoDropdown
-          title="Lọc theo nguồn tiền"
-          triggerLabel={selectedWalletLabel}
-          triggerIcon="wallet-outline"
-          isActive={activeWalletFilter !== null}
-          options={walletFilterOptions}
-          selectedValue={activeWalletFilter}
-          onSelect={val => setActiveWalletFilter(val)}
-          style={{ flex: 1 }}
-        />
+          <NeoDropdown
+            title="Lọc theo nguồn tiền"
+            triggerLabel={selectedWalletLabel}
+            triggerIcon="wallet-outline"
+            isActive={activeWalletFilter !== null}
+            options={walletFilterOptions}
+            selectedValue={activeWalletFilter}
+            onSelect={val => setActiveWalletFilter(val)}
+            style={{ flex: 1 }}
+          />
+        </View>
+
+        <View style={styles.dropdownFiltersRow}>
+          <NeoDropdown
+            title="Lọc theo thời gian"
+            triggerLabel={selectedTimeLabel}
+            triggerIcon="calendar-outline"
+            isActive={selectedTimeFilter !== 'all' || !!activeDateFilter}
+            options={timeFilterOptions}
+            selectedValue={activeDateFilter ? 'custom' : selectedTimeFilter}
+            onSelect={val => {
+              setActiveDateFilter(null);
+              setSelectedTimeFilter(val || 'all');
+            }}
+            style={{ flex: 1 }}
+          />
+
+          <NeoDropdown
+            title="Lọc theo danh mục"
+            triggerLabel={selectedCategoryLabel}
+            triggerIcon="pricetag-outline"
+            isActive={selectedCategoryFilter !== null}
+            options={categoryFilterOptions}
+            selectedValue={selectedCategoryFilter}
+            onSelect={val => setSelectedCategoryFilter(val)}
+            style={{ flex: 1 }}
+          />
+        </View>
       </View>
 
       {activeDateFilter && (
@@ -396,7 +487,12 @@ export const TransactionsScreen: React.FC = () => {
                 </View>
                 <Text style={styles.emptyTitle}>Chưa có giao dịch nào!</Text>
                 <Text style={styles.emptySub}>
-                  {debouncedSearch || selectedTypeFilter !== 'all' || activeWalletFilter
+                  {debouncedSearch ||
+                  selectedTypeFilter !== 'all' ||
+                  activeWalletFilter ||
+                  selectedCategoryFilter ||
+                  selectedTimeFilter !== 'all' ||
+                  activeDateFilter
                     ? 'Không tìm thấy giao dịch phù hợp với bộ lọc hiện tại.'
                     : 'Bấm nút "Ghi chép" ở góc trên hoặc nút (+) vàng để lưu lại chi tiêu đầu tiên'}
                 </Text>
@@ -590,11 +686,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#000000',
   },
+  dropdownFiltersGrid: {
+    paddingHorizontal: 20,
+    gap: 8,
+    marginBottom: 12,
+  },
   dropdownFiltersRow: {
     flexDirection: 'row',
     gap: 10,
-    paddingHorizontal: 20,
-    marginBottom: 14,
   },
   listArea: {
     flex: 1,

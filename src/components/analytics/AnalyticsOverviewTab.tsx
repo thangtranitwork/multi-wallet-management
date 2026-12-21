@@ -6,6 +6,7 @@ import {
   RangeAnalytics,
   AdvancedAnalyticsMetrics,
   DailyAssetPoint,
+  PeriodComparisonSummary,
 } from '../../database/queries';
 import { Wallet } from '../../types';
 import { THEME, formatVND } from '../../constants';
@@ -16,6 +17,7 @@ import { CategoryBudgetCard } from './CategoryBudgetCard';
 interface AnalyticsOverviewTabProps {
   rangeData: RangeAnalytics | null;
   advancedData: AdvancedAnalyticsMetrics | null;
+  periodComparison?: PeriodComparisonSummary | null;
   assetTrajectory?: DailyAssetPoint[];
   loadingRange: boolean;
   selectedRange: string;
@@ -30,6 +32,7 @@ interface AnalyticsOverviewTabProps {
 export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
   rangeData,
   advancedData,
+  periodComparison = null,
   assetTrajectory = [],
   loadingRange,
   selectedRange,
@@ -94,6 +97,28 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
                 >
                   {isBalanceHidden ? '••••••' : formatVND(totalIncome)}
                 </Text>
+                {periodComparison && periodComparison.incomeDiffPercent !== null && (
+                  <Text
+                    style={[
+                      styles.cfCompareBadge,
+                      {
+                        color:
+                          periodComparison.incomeDiffPercent > 0
+                            ? '#15803D'
+                            : periodComparison.incomeDiffPercent < 0
+                            ? '#DC2626'
+                            : '#6B7280',
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {periodComparison.incomeDiffPercent > 0
+                      ? `↑ +${periodComparison.incomeDiffPercent}%`
+                      : periodComparison.incomeDiffPercent < 0
+                      ? `↓ ${periodComparison.incomeDiffPercent}%`
+                      : '0%'}
+                  </Text>
+                )}
               </View>
 
               <View style={styles.cfDivider} />
@@ -107,6 +132,28 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
                 >
                   {isBalanceHidden ? '••••••' : formatVND(totalExpense)}
                 </Text>
+                {periodComparison && periodComparison.expenseDiffPercent !== null && (
+                  <Text
+                    style={[
+                      styles.cfCompareBadge,
+                      {
+                        color:
+                          periodComparison.expenseDiffPercent > 0
+                            ? '#DC2626'
+                            : periodComparison.expenseDiffPercent < 0
+                            ? '#15803D'
+                            : '#6B7280',
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {periodComparison.expenseDiffPercent > 0
+                      ? `↑ +${periodComparison.expenseDiffPercent}%`
+                      : periodComparison.expenseDiffPercent < 0
+                      ? `↓ ${periodComparison.expenseDiffPercent}%`
+                      : '0%'}
+                  </Text>
+                )}
               </View>
 
               <View style={styles.cfDivider} />
@@ -125,6 +172,12 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
                 </Text>
               </View>
             </View>
+
+            {periodComparison && (
+              <Text style={styles.cfCompareNote}>
+                So với {periodComparison.comparisonLabel}
+              </Text>
+            )}
 
             {/* Meter: Thu vs Chi */}
             <View style={styles.ratioSection}>
@@ -599,6 +652,18 @@ const styles = StyleSheet.create({
   cfVal: {
     fontSize: 13,
     fontWeight: '900',
+  },
+  cfCompareBadge: {
+    fontSize: 10,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  cfCompareNote: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#6B7280',
+    textAlign: 'center',
+    marginTop: 8,
   },
   cfDivider: {
     width: 1,

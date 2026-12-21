@@ -1,8 +1,9 @@
-import React from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { MultiMonthComparisonResult } from '../../database/queries';
 import { formatCompactVND, formatVND } from '../../constants';
+import { hapticLight } from '../../utils/haptics';
 
 interface AnalyticsComparisonTabProps {
   multiMonthData: MultiMonthComparisonResult | null;
@@ -17,10 +18,11 @@ export const AnalyticsComparisonTab: React.FC<AnalyticsComparisonTabProps> = ({
   isUsingDefaultCurrentMonth = false,
   isBalanceHidden = false,
 }) => {
+  const [chartMode, setChartMode] = useState<'monthly' | 'daily'>('monthly');
+
   if (loadingComparison) {
     return (
       <View style={styles.loadingBox}>
-        <ActivityIndicator size="large" color="#000000" />
         <Text style={styles.loadingText}>Đang tổng hợp dữ liệu các tháng...</Text>
       </View>
     );
@@ -35,20 +37,72 @@ export const AnalyticsComparisonTab: React.FC<AnalyticsComparisonTabProps> = ({
     );
   }
 
-  const { items, totalIncome, totalExpense, avgExpense, maxAmount } = multiMonthData;
+  const {
+    items,
+    dailyItems = [],
+    totalIncome,
+    totalExpense,
+    avgExpense,
+    maxAmount,
+    maxDailyAmount = 1,
+  } = multiMonthData;
   const chartHeight = 150;
 
   return (
     <>
-      {/* 1. Multi-Month Grouped Bar Chart */}
+      {/* 1. Multi-Month / Daily Grouped Bar Chart */}
       <View style={styles.cardShadow}>
         <View style={styles.cardInner}>
-          <View style={[styles.folderTab, { backgroundColor: '#6366F1' }]}>
-            <Text style={styles.folderTabText}>BIỂU ĐỒ THU CHI THEO THÁNG</Text>
+          <View style={styles.folderTabRow}>
+            <Text style={styles.folderTabText}>
+              {chartMode === 'monthly'
+                ? 'BIỂU ĐỒ THU CHI THEO THÁNG'
+                : 'BIỂU ĐỒ THU CHI THEO NGÀY'}
+            </Text>
+            <View style={styles.modeToggleGroup}>
+              <Pressable
+                style={[
+                  styles.modeToggleBtn,
+                  chartMode === 'monthly' && styles.modeToggleBtnActive,
+                ]}
+                onPress={() => {
+                  hapticLight();
+                  setChartMode('monthly');
+                }}
+              >
+                <Text
+                  style={[
+                    styles.modeToggleText,
+                    chartMode === 'monthly' && styles.modeToggleTextActive,
+                  ]}
+                >
+                  Tháng
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.modeToggleBtn,
+                  chartMode === 'daily' && styles.modeToggleBtnActive,
+                ]}
+                onPress={() => {
+                  hapticLight();
+                  setChartMode('daily');
+                }}
+              >
+                <Text
+                  style={[
+                    styles.modeToggleText,
+                    chartMode === 'daily' && styles.modeToggleTextActive,
+                  ]}
+                >
+                  Ngày
+                </Text>
+              </Pressable>
+            </View>
           </View>
 
           <View style={styles.cardBody}>
-            {isUsingDefaultCurrentMonth && (
+            {isUsingDefaultCurrentMonth && chartMode === 'monthly' && (
               <Text style={styles.hintText}>
                 Chọn nhiều tháng ở thanh trên để so sánh cạnh nhau.
               </Text>
@@ -67,73 +121,140 @@ export const AnalyticsComparisonTab: React.FC<AnalyticsComparisonTabProps> = ({
             </View>
 
             {/* Bars */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={[
-                styles.chartScrollContent,
-                items.length <= 4 && { flexGrow: 1, justifyContent: 'space-around' },
-              ]}
-            >
-              {items.map((item) => {
-                const incH =
-                  item.income > 0
-                    ? Math.max(8, Math.round((item.income / maxAmount) * chartHeight))
-                    : 4;
-                const expH =
-                  item.expense > 0
-                    ? Math.max(8, Math.round((item.expense / maxAmount) * chartHeight))
-                    : 4;
+            {chartMode === 'monthly' ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={[
+                  styles.chartScrollContent,
+                  items.length <= 4 && { flexGrow: 1, justifyContent: 'space-around' },
+                ]}
+              >
+                {items.map((item) => {
+                  const incH =
+                    item.income > 0
+                      ? Math.max(8, Math.round((item.income / maxAmount) * chartHeight))
+                      : 4;
+                  const expH =
+                    item.expense > 0
+                      ? Math.max(8, Math.round((item.expense / maxAmount) * chartHeight))
+                      : 4;
 
-                return (
-                  <View key={item.month} style={styles.monthGroup}>
-                    <View style={styles.barsPair}>
-                      <View style={styles.barCol}>
-                        <Text style={styles.barValGreen} numberOfLines={1}>
-                          {isBalanceHidden
-                            ? '••'
-                            : item.income > 0
-                            ? formatCompactVND(item.income)
-                            : '0'}
-                        </Text>
-                        <View
-                          style={[
-                            styles.barRect,
-                            {
-                              height: incH,
-                              backgroundColor: item.income > 0 ? '#10B981' : '#E5E7EB',
-                            },
-                          ]}
-                        />
+                  return (
+                    <View key={item.month} style={styles.monthGroup}>
+                      <View style={styles.barsPair}>
+                        <View style={styles.barCol}>
+                          <Text style={styles.barValGreen} numberOfLines={1}>
+                            {isBalanceHidden
+                              ? '••'
+                              : item.income > 0
+                              ? formatCompactVND(item.income)
+                              : '0'}
+                          </Text>
+                          <View
+                            style={[
+                              styles.barRect,
+                              {
+                                height: incH,
+                                backgroundColor: item.income > 0 ? '#10B981' : '#E5E7EB',
+                              },
+                            ]}
+                          />
+                        </View>
+
+                        <View style={styles.barCol}>
+                          <Text style={styles.barValRed} numberOfLines={1}>
+                            {isBalanceHidden
+                              ? '••'
+                              : item.expense > 0
+                              ? formatCompactVND(item.expense)
+                              : '0'}
+                          </Text>
+                          <View
+                            style={[
+                              styles.barRect,
+                              {
+                                height: expH,
+                                backgroundColor: item.expense > 0 ? '#EF4444' : '#E5E7EB',
+                              },
+                            ]}
+                          />
+                        </View>
                       </View>
 
-                      <View style={styles.barCol}>
-                        <Text style={styles.barValRed} numberOfLines={1}>
-                          {isBalanceHidden
-                            ? '••'
-                            : item.expense > 0
-                            ? formatCompactVND(item.expense)
-                            : '0'}
-                        </Text>
-                        <View
-                          style={[
-                            styles.barRect,
-                            {
-                              height: expH,
-                              backgroundColor: item.expense > 0 ? '#EF4444' : '#E5E7EB',
-                            },
-                          ]}
-                        />
-                      </View>
+                      <Text style={styles.monthBarLabel} numberOfLines={1}>
+                        {item.label}
+                      </Text>
                     </View>
+                  );
+                })}
+              </ScrollView>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={[
+                  styles.chartScrollContent,
+                  { gap: 10 },
+                  dailyItems.length <= 7 && { flexGrow: 1, justifyContent: 'space-around' },
+                ]}
+              >
+                {dailyItems.map((day) => {
+                  const incH =
+                    day.income > 0
+                      ? Math.max(6, Math.round((day.income / maxDailyAmount) * chartHeight))
+                      : 3;
+                  const expH =
+                    day.expense > 0
+                      ? Math.max(6, Math.round((day.expense / maxDailyAmount) * chartHeight))
+                      : 3;
 
-                    <Text style={styles.monthBarLabel} numberOfLines={1}>
-                      {item.label}
-                    </Text>
-                  </View>
-                );
-              })}
-            </ScrollView>
+                  return (
+                    <View key={day.date} style={styles.dayGroup}>
+                      <View style={styles.barsPairDaily}>
+                        <View style={styles.barColDaily}>
+                          {day.income > 0 && (
+                            <Text style={styles.barValGreenSmall} numberOfLines={1}>
+                              {isBalanceHidden ? '•' : formatCompactVND(day.income)}
+                            </Text>
+                          )}
+                          <View
+                            style={[
+                              styles.barRectDaily,
+                              {
+                                height: incH,
+                                backgroundColor: day.income > 0 ? '#10B981' : '#E5E7EB',
+                              },
+                            ]}
+                          />
+                        </View>
+
+                        <View style={styles.barColDaily}>
+                          {day.expense > 0 && (
+                            <Text style={styles.barValRedSmall} numberOfLines={1}>
+                              {isBalanceHidden ? '•' : formatCompactVND(day.expense)}
+                            </Text>
+                          )}
+                          <View
+                            style={[
+                              styles.barRectDaily,
+                              {
+                                height: expH,
+                                backgroundColor: day.expense > 0 ? '#EF4444' : '#E5E7EB',
+                              },
+                            ]}
+                          />
+                        </View>
+                      </View>
+
+                      <Text style={styles.dayBarLabel} numberOfLines={1}>
+                        {day.label}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            )}
           </View>
         </View>
       </View>
@@ -218,6 +339,7 @@ export const AnalyticsComparisonTab: React.FC<AnalyticsComparisonTabProps> = ({
                           {isSpike ? '↑ ' : isDrop ? '↓ ' : ''}
                           {item.expense_diff_percent > 0 ? '+' : ''}
                           {item.expense_diff_percent}% chi so với kỳ trước
+                          {item.comparison_note ? ` (${item.comparison_note})` : ''}
                         </Text>
                       </View>
                     )}
@@ -302,6 +424,80 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderBottomWidth: 2,
     borderBottomColor: '#000000',
+  },
+  folderTabRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#6366F1',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderBottomWidth: 2,
+    borderBottomColor: '#000000',
+    gap: 8,
+  },
+  modeToggleGroup: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    borderRadius: 8,
+    padding: 2,
+    gap: 2,
+  },
+  modeToggleBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  modeToggleBtnActive: {
+    backgroundColor: '#FFFFFF',
+  },
+  modeToggleText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#E0E7FF',
+  },
+  modeToggleTextActive: {
+    color: '#000000',
+    fontWeight: '900',
+  },
+  dayGroup: {
+    alignItems: 'center',
+    minWidth: 42,
+  },
+  barsPairDaily: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 3,
+    height: 175,
+  },
+  barColDaily: {
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    width: 18,
+  },
+  barValGreenSmall: {
+    fontSize: 7.5,
+    fontWeight: '800',
+    color: '#15803D',
+    marginBottom: 2,
+  },
+  barValRedSmall: {
+    fontSize: 7.5,
+    fontWeight: '800',
+    color: '#E11D48',
+    marginBottom: 2,
+  },
+  barRectDaily: {
+    width: 14,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#000000',
+  },
+  dayBarLabel: {
+    marginTop: 6,
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#111827',
   },
   folderTabText: {
     fontSize: 11,
