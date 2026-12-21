@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #FAF8F5;
+  --surface: #FFFFFF;
+  --surface-light: #F3F4F6;
+  --border: #000000;
+  --primary: #22C55E;
+  --pop-yellow: #FACC15;
+  --pop-pink: #FB7185;
+  --pop-purple: #A855F7;
+  --pop-blue: #38BDF8;
+  --pop-lime: #84CC16;
+  --pop-orange: #FB923C;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: #000000;
+}
+
+.neo-card {
+  background-color: #FFFFFF;
+  border: 2.5px solid #000000;
+  box-shadow: 4px 4px 0 #000000;
+}
+
+.neo-card-sm {
+  background-color: #FFFFFF;
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0 #000000;
+}
+
+.neo-btn {
+  border: 2.5px solid #000000;
+  box-shadow: 3px 3px 0 #000000;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.neo-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #000000;
+}
+
+.neo-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #000000;
+}
+
+.neo-input {
+  background-color: #FFFFFF;
+  border: 2px solid #000000;
+  outline: none;
+}
+
+.neo-input:focus {
+  box-shadow: 3px 3px 0 #000000;
+}
