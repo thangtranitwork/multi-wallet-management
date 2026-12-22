@@ -244,7 +244,7 @@ export function DebtsClient() {
           <button
             type="button"
             onClick={() => setHideBalance((v) => !v)}
-            className="w-10 h-10 rounded-xl bg-white border-2 border-black shadow-[2px_2px_0_#000] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-xl bg-white border border-slate-200/70 shadow-sm flex items-center justify-center cursor-pointer"
             aria-label={hideBalance ? 'Hiện số tiền' : 'Ẩn số tiền'}
           >
             {hideBalance ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
@@ -277,7 +277,7 @@ export function DebtsClient() {
       <div className="grid grid-cols-2 gap-3">
         <NeoFolderCard tabLabel="PHẢI THU" tabColor="#22C55E" className="!p-3.5">
           <div className="flex items-center gap-2 text-xs font-bold text-gray-600">
-            <span className="w-6 h-6 rounded-lg bg-[#DCFCE7] border border-black flex items-center justify-center">
+            <span className="w-6 h-6 rounded-lg bg-[#DCFCE7] border border-slate-200/70 flex items-center justify-center">
               <ArrowUpRight className="w-3.5 h-3.5 text-[#15803D]" />
             </span>
             Người khác nợ
@@ -287,7 +287,7 @@ export function DebtsClient() {
 
         <NeoFolderCard tabLabel="PHẢI TRẢ" tabColor="#FB7185" className="!p-3.5">
           <div className="flex items-center gap-2 text-xs font-bold text-gray-600">
-            <span className="w-6 h-6 rounded-lg bg-[#FFE4E6] border border-black flex items-center justify-center">
+            <span className="w-6 h-6 rounded-lg bg-[#FFE4E6] border border-slate-200/70 flex items-center justify-center">
               <ArrowDownLeft className="w-3.5 h-3.5 text-[#B91C1C]" />
             </span>
             Nợ người khác
@@ -301,10 +301,10 @@ export function DebtsClient() {
         <button
           type="button"
           onClick={() => setTab('lend')}
-          className={`py-2.5 px-2 rounded-2xl border-2 border-black text-xs sm:text-sm font-black cursor-pointer ${
+          className={`py-2.5 px-2 rounded-2xl border border-slate-200/70 text-xs sm:text-sm font-black cursor-pointer ${
             tab === 'lend'
-              ? 'bg-[#DCFCE7] shadow-[3px_3px_0_#000]'
-              : 'bg-white hover:bg-[#FAF8F5]'
+              ? 'bg-[#DCFCE7] shadow-[0_6px_16px_-4px_rgba(31,21,66,0.12)]'
+              : 'bg-white hover:bg-[#F5F7FB]'
           }`}
         >
           Cho vay ({lendActiveCount})
@@ -312,10 +312,10 @@ export function DebtsClient() {
         <button
           type="button"
           onClick={() => setTab('borrow')}
-          className={`py-2.5 px-2 rounded-2xl border-2 border-black text-xs sm:text-sm font-black cursor-pointer ${
+          className={`py-2.5 px-2 rounded-2xl border border-slate-200/70 text-xs sm:text-sm font-black cursor-pointer ${
             tab === 'borrow'
-              ? 'bg-[#FFE4E6] shadow-[3px_3px_0_#000]'
-              : 'bg-white hover:bg-[#FAF8F5]'
+              ? 'bg-[#FFE4E6] shadow-[0_6px_16px_-4px_rgba(31,21,66,0.12)]'
+              : 'bg-white hover:bg-[#F5F7FB]'
           }`}
         >
           Đi vay ({borrowActiveCount})
@@ -323,10 +323,10 @@ export function DebtsClient() {
         <button
           type="button"
           onClick={() => setTab('contacts')}
-          className={`py-2.5 px-2 rounded-2xl border-2 border-black text-xs sm:text-sm font-black flex items-center justify-center gap-1 cursor-pointer ${
+          className={`py-2.5 px-2 rounded-2xl border border-slate-200/70 text-xs sm:text-sm font-black flex items-center justify-center gap-1 cursor-pointer ${
             tab === 'contacts'
-              ? 'bg-[#FACC15] shadow-[3px_3px_0_#000]'
-              : 'bg-white hover:bg-[#FAF8F5]'
+              ? 'bg-[#FACC15] shadow-[0_6px_16px_-4px_rgba(31,21,66,0.12)]'
+              : 'bg-white hover:bg-[#F5F7FB]'
           }`}
         >
           <Users className="w-3.5 h-3.5" />
@@ -359,7 +359,7 @@ export function DebtsClient() {
       )}
 
       {error && !showDebtModal && !payDebt && (
-        <div className="p-3 rounded-xl bg-[#FFE4E6] border-2 border-black text-sm font-bold text-[#B91C1C]">
+        <div className="p-3 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-sm font-bold text-[#B91C1C]">
           {error}
         </div>
       )}
@@ -420,7 +420,7 @@ export function DebtsClient() {
                 <button
                   type="button"
                   onClick={() => handleDeleteContact(c.id)}
-                  className="p-1.5 rounded-lg border-2 border-black bg-[#FFE4E6] cursor-pointer"
+                  className="p-1.5 rounded-lg border border-slate-200/70 bg-[#FFE4E6] cursor-pointer"
                   aria-label="Xoá liên hệ"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -456,7 +456,7 @@ export function DebtsClient() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-10 h-10 rounded-xl border-2 border-black flex items-center justify-center font-black text-base shrink-0 ${
+                      className={`w-10 h-10 rounded-xl border border-slate-200/70 flex items-center justify-center font-black text-base shrink-0 ${
                         debt.type === 'lend' ? 'bg-[#22C55E]' : 'bg-[#FB7185]'
                       }`}
                     >
@@ -470,7 +470,7 @@ export function DebtsClient() {
                     </div>
                   </div>
                   <span
-                    className={`px-2.5 py-0.5 rounded-lg border-2 border-black text-[11px] font-black shrink-0 ${
+                    className={`px-2.5 py-0.5 rounded-lg border border-slate-200/70 text-[11px] font-black shrink-0 ${
                       debt.status === 'settled'
                         ? 'bg-[#DCFCE7]'
                         : isOverdue
@@ -506,7 +506,7 @@ export function DebtsClient() {
                 </div>
 
                 <div className="my-2.5">
-                  <div className="w-full h-2.5 rounded-full border border-black bg-[#F3F4F6] overflow-hidden">
+                  <div className="w-full h-2.5 rounded-full border border-slate-200/70 bg-[#F3F4F6] overflow-hidden">
                     <div
                       className="h-full bg-[#22C55E]"
                       style={{ width: `${paidPercent}%` }}
@@ -518,7 +518,7 @@ export function DebtsClient() {
                 </div>
 
                 {debt.note && (
-                  <div className="px-3 py-1.5 rounded-xl bg-[#FAF8F5] border border-black/30 text-xs font-medium text-gray-700 mb-3 truncate">
+                  <div className="px-3 py-1.5 rounded-xl bg-[#F5F7FB] border border-slate-200 text-xs font-medium text-gray-700 mb-3 truncate">
                     {debt.note}
                   </div>
                 )}
@@ -553,7 +553,7 @@ export function DebtsClient() {
                   <button
                     type="button"
                     onClick={() => handleDeleteDebt(debt)}
-                    className="w-9 h-9 rounded-xl border-2 border-black bg-white hover:bg-[#FFE4E6] flex items-center justify-center cursor-pointer shrink-0"
+                    className="w-9 h-9 rounded-xl border border-slate-200/70 bg-white hover:bg-[#FFE4E6] flex items-center justify-center cursor-pointer shrink-0"
                     aria-label="Xoá khoản nợ"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -574,19 +574,19 @@ export function DebtsClient() {
               <button
                 type="button"
                 onClick={() => setShowDebtModal(false)}
-                className="p-1.5 rounded-lg border-2 border-black bg-[#F3F4F6] cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200/70 bg-[#F3F4F6] cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleCreateDebt} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-2 p-1 bg-[#F3F4F6] border-2 border-black rounded-xl">
+              <div className="grid grid-cols-2 gap-2 p-1 bg-[#F3F4F6] border border-slate-200/70 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setDebtForm({ ...debtForm, type: 'lend' })}
                   className={`py-2 text-xs font-black rounded-lg cursor-pointer ${
-                    debtForm.type === 'lend' ? 'bg-[#DCFCE7] border-2 border-black' : ''
+                    debtForm.type === 'lend' ? 'bg-[#DCFCE7] border border-slate-200/70' : ''
                   }`}
                 >
                   Người khác nợ tôi
@@ -595,7 +595,7 @@ export function DebtsClient() {
                   type="button"
                   onClick={() => setDebtForm({ ...debtForm, type: 'borrow' })}
                   className={`py-2 text-xs font-black rounded-lg cursor-pointer ${
-                    debtForm.type === 'borrow' ? 'bg-[#FFE4E6] border-2 border-black' : ''
+                    debtForm.type === 'borrow' ? 'bg-[#FFE4E6] border border-slate-200/70' : ''
                   }`}
                 >
                   Tôi nợ người khác
@@ -660,7 +660,7 @@ export function DebtsClient() {
                           due_date: dayjs().add(d, 'day').format('YYYY-MM-DD'),
                         })
                       }
-                      className={`px-2.5 py-1 rounded-xl border-2 border-black text-xs font-black cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-xl border border-slate-200/70 text-xs font-black cursor-pointer ${
                         debtForm.due_days === d ? 'bg-[#FACC15]' : 'bg-white'
                       }`}
                     >
@@ -686,7 +686,7 @@ export function DebtsClient() {
                   <button
                     type="button"
                     onClick={() => setDebtForm({ ...debtForm, wallet_id: '' })}
-                    className={`px-3 py-1.5 rounded-xl border-2 border-black text-xs font-black cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl border border-slate-200/70 text-xs font-black cursor-pointer ${
                       debtForm.wallet_id === '' ? 'bg-black text-white' : 'bg-white'
                     }`}
                   >
@@ -697,7 +697,7 @@ export function DebtsClient() {
                       key={w.id}
                       type="button"
                       onClick={() => setDebtForm({ ...debtForm, wallet_id: w.id })}
-                      className={`px-3 py-1.5 rounded-xl border-2 border-black text-xs font-black cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-xl border border-slate-200/70 text-xs font-black cursor-pointer ${
                         debtForm.wallet_id === w.id ? 'bg-black text-white' : 'bg-white'
                       }`}
                     >
@@ -719,7 +719,7 @@ export function DebtsClient() {
               </div>
 
               {error && (
-                <div className="p-2.5 rounded-xl bg-[#FFE4E6] border-2 border-black text-xs font-bold text-[#B91C1C]">
+                <div className="p-2.5 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-xs font-bold text-[#B91C1C]">
                   {error}
                 </div>
               )}
@@ -755,7 +755,7 @@ export function DebtsClient() {
               <button
                 type="button"
                 onClick={() => setPayDebt(null)}
-                className="p-1.5 rounded-lg border-2 border-black bg-[#F3F4F6] cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200/70 bg-[#F3F4F6] cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
@@ -791,7 +791,7 @@ export function DebtsClient() {
                 className="w-full neo-input rounded-xl px-3 py-2 text-sm font-medium"
               />
               {error && (
-                <div className="p-2.5 rounded-xl bg-[#FFE4E6] border-2 border-black text-xs font-bold text-[#B91C1C]">
+                <div className="p-2.5 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-xs font-bold text-[#B91C1C]">
                   {error}
                 </div>
               )}
@@ -824,7 +824,7 @@ export function DebtsClient() {
               <button
                 type="button"
                 onClick={() => setQrDebt(null)}
-                className="p-1.5 rounded-lg border-2 border-black bg-[#F3F4F6] cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200/70 bg-[#F3F4F6] cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
@@ -838,7 +838,7 @@ export function DebtsClient() {
               <img
                 src={qrUrl}
                 alt="VietQR"
-                className="w-full max-w-[260px] mx-auto border-2 border-black rounded-xl bg-white"
+                className="w-full max-w-[260px] mx-auto border border-slate-200/70 rounded-xl bg-white"
               />
             ) : (
               <p className="text-sm font-medium text-gray-600 py-6">

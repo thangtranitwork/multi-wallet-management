@@ -227,8 +227,8 @@ export function AnalyticsClient() {
         <button
           type="button"
           onClick={() => setMainTab('overview')}
-          className={`py-2.5 rounded-2xl border-2 border-black text-sm font-black flex items-center justify-center gap-2 cursor-pointer ${
-            mainTab === 'overview' ? 'bg-white shadow-[3px_3px_0_#000]' : 'bg-[#F3F4F6] text-gray-600'
+          className={`py-2.5 rounded-2xl border border-slate-200/70 text-sm font-black flex items-center justify-center gap-2 cursor-pointer ${
+            mainTab === 'overview' ? 'bg-white shadow-[0_6px_16px_-4px_rgba(31,21,66,0.12)]' : 'bg-[#F3F4F6] text-gray-600'
           }`}
         >
           <Clock className="w-4 h-4" />
@@ -237,8 +237,8 @@ export function AnalyticsClient() {
         <button
           type="button"
           onClick={() => setMainTab('compare')}
-          className={`py-2.5 rounded-2xl border-2 border-black text-sm font-black flex items-center justify-center gap-2 cursor-pointer ${
-            mainTab === 'compare' ? 'bg-white shadow-[3px_3px_0_#000]' : 'bg-[#F3F4F6] text-gray-600'
+          className={`py-2.5 rounded-2xl border border-slate-200/70 text-sm font-black flex items-center justify-center gap-2 cursor-pointer ${
+            mainTab === 'compare' ? 'bg-white shadow-[0_6px_16px_-4px_rgba(31,21,66,0.12)]' : 'bg-[#F3F4F6] text-gray-600'
           }`}
         >
           <ArrowLeftRight className="w-4 h-4" />
@@ -266,8 +266,8 @@ export function AnalyticsClient() {
                 key={p.id}
                 type="button"
                 onClick={() => setPeriod(p.id as PeriodFilter)}
-                className={`px-3.5 py-1.5 rounded-xl border-2 border-black text-xs font-black cursor-pointer ${
-                  period === p.id ? 'bg-[#FACC15] shadow-[2px_2px_0_#000]' : 'bg-white'
+                className={`px-3.5 py-1.5 rounded-xl border border-slate-200/70 text-xs font-black cursor-pointer ${
+                  period === p.id ? 'bg-[#FACC15] shadow-sm' : 'bg-white'
                 }`}
               >
                 {p.label}
@@ -296,7 +296,7 @@ export function AnalyticsClient() {
               <p className="text-xs font-bold text-center text-gray-600 mb-1.5">
                 Tương quan Thu ({incomeShare}%) - Chi ({expenseShare}%)
               </p>
-              <div className="w-full h-3 rounded-full border-2 border-black overflow-hidden flex">
+              <div className="w-full h-3 rounded-full border border-slate-200/70 overflow-hidden flex">
                 <div className="bg-[#22C55E] h-full" style={{ width: `${incomeShare}%` }} />
                 <div className="bg-[#FB7185] h-full" style={{ width: `${expenseShare}%` }} />
               </div>
@@ -318,7 +318,7 @@ export function AnalyticsClient() {
           <NeoFolderCard tabLabel="INSIGHTS CHI TIÊU" tabColor="#FB7185">
             <div className="grid grid-cols-2 gap-3">
               <div className="neo-card-sm rounded-xl p-3">
-                <div className="w-7 h-7 rounded-lg bg-[#FFE4E6] border border-black flex items-center justify-center mb-2">
+                <div className="w-7 h-7 rounded-lg bg-[#FFE4E6] border border-slate-200/70 flex items-center justify-center mb-2">
                   <TrendingUp className="w-4 h-4 text-[#B91C1C]" />
                 </div>
                 <p className="text-[10px] font-black uppercase text-gray-500">Ngày chi nhiều nhất</p>
@@ -331,7 +331,7 @@ export function AnalyticsClient() {
               </div>
 
               <div className="neo-card-sm rounded-xl p-3">
-                <div className="w-7 h-7 rounded-lg bg-[#DCFCE7] border border-black flex items-center justify-center mb-2">
+                <div className="w-7 h-7 rounded-lg bg-[#DCFCE7] border border-slate-200/70 flex items-center justify-center mb-2">
                   <TrendingDown className="w-4 h-4 text-[#15803D]" />
                 </div>
                 <p className="text-[10px] font-black uppercase text-gray-500">Ngày thu nhiều nhất</p>
@@ -344,7 +344,7 @@ export function AnalyticsClient() {
               </div>
 
               <div className="neo-card-sm rounded-xl p-3">
-                <div className="w-7 h-7 rounded-lg bg-[#E0F2FE] border border-black flex items-center justify-center mb-2">
+                <div className="w-7 h-7 rounded-lg bg-[#E0F2FE] border border-slate-200/70 flex items-center justify-center mb-2">
                   <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
                 </div>
                 <p className="text-[10px] font-black uppercase text-gray-500">Ngày không chi</p>
@@ -360,7 +360,7 @@ export function AnalyticsClient() {
             </div>
 
             {largestExpenseTx && (
-              <div className="mt-3 neo-card-sm rounded-xl p-3 flex items-center justify-between gap-2 bg-[#FAF8F5]">
+              <div className="mt-3 neo-card-sm rounded-xl p-3 flex items-center justify-between gap-2 bg-[#F5F7FB]">
                 <div className="min-w-0">
                   <p className="text-[10px] font-black uppercase text-gray-500">Khoản chi lớn nhất</p>
                   <p className="text-sm font-black truncate">{largestExpenseTx.note || 'Chi tiêu'}</p>
@@ -386,14 +386,14 @@ export function AnalyticsClient() {
                     <div key={d.date} className="space-y-1">
                       <div className="flex items-center justify-between text-xs font-bold">
                         <span>
-                          <span className="px-1.5 py-0.5 rounded bg-[#FFE4E6] border border-black font-black mr-1.5">
+                          <span className="px-1.5 py-0.5 rounded bg-[#FFE4E6] border border-slate-200/70 font-black mr-1.5">
                             #{idx + 1}
                           </span>
                           {dayjs(d.date).format('DD/MM/YYYY')}
                         </span>
                         <span className="font-black text-[#B91C1C]">{mask(d.expense)}</span>
                       </div>
-                      <div className="w-full h-2 rounded-full bg-[#F3F4F6] border border-black overflow-hidden">
+                      <div className="w-full h-2 rounded-full bg-[#F3F4F6] border border-slate-200/70 overflow-hidden">
                         <div className="h-full bg-[#FB7185]" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
@@ -406,8 +406,8 @@ export function AnalyticsClient() {
           {/* CƠ CẤU CHI TIÊU */}
           <NeoFolderCard tabLabel="CƠ CẤU CHI TIÊU" tabColor="#FACC15">
             <div className="flex flex-col sm:flex-row items-center gap-6">
-              <div className="relative w-44 h-44 rounded-full border-[2.5px] border-black shadow-[3px_3px_0_#000] shrink-0 flex items-center justify-center" style={{ background: pieGradient }}>
-                <div className="w-24 h-24 rounded-full bg-white border-2 border-black flex flex-col items-center justify-center text-center px-2">
+              <div className="relative w-44 h-44 rounded-full border border-slate-200/70 shadow-[0_6px_16px_-4px_rgba(31,21,66,0.12)] shrink-0 flex items-center justify-center" style={{ background: pieGradient }}>
+                <div className="w-24 h-24 rounded-full bg-white border border-slate-200/70 flex flex-col items-center justify-center text-center px-2">
                   <span className="text-[10px] font-black uppercase text-gray-500">Tổng chi</span>
                   <span className="text-xs font-black">{hideBalance ? '••••' : formatCompactVND(periodExpense)}</span>
                   <span className="text-[10px] font-semibold text-gray-500">
@@ -426,14 +426,14 @@ export function AnalyticsClient() {
                       <div key={item.name} className="flex items-center justify-between gap-2 text-xs sm:text-sm">
                         <div className="flex items-center gap-2 min-w-0">
                           <span
-                            className="w-3.5 h-3.5 rounded-sm border border-black shrink-0"
+                            className="w-3.5 h-3.5 rounded-sm border border-slate-200/70 shrink-0"
                             style={{ backgroundColor: item.color }}
                           />
                           <span className="font-bold truncate">{item.name}</span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="font-black">{mask(item.amount)}</span>
-                          <span className="px-1.5 py-0.5 rounded bg-[#FEF9C3] border border-black text-[11px] font-black">
+                          <span className="px-1.5 py-0.5 rounded bg-[#FEF9C3] border border-slate-200/70 text-[11px] font-black">
                             {pct}%
                           </span>
                         </div>
@@ -458,7 +458,7 @@ export function AnalyticsClient() {
                       <div className="flex items-center justify-between text-xs font-bold">
                         <span className="flex items-center gap-2">
                           <span
-                            className="w-2.5 h-2.5 rounded-full border border-black"
+                            className="w-2.5 h-2.5 rounded-full border border-slate-200/70"
                             style={{ backgroundColor: w.color }}
                           />
                           {w.name}
@@ -467,7 +467,7 @@ export function AnalyticsClient() {
                           {mask(w.balance)} <span className="text-gray-500 ml-1">{pct}%</span>
                         </span>
                       </div>
-                      <div className="w-full h-2 rounded-full bg-[#F3F4F6] border border-black overflow-hidden">
+                      <div className="w-full h-2 rounded-full bg-[#F3F4F6] border border-slate-200/70 overflow-hidden">
                         <div className="h-full" style={{ width: `${pct}%`, backgroundColor: w.color }} />
                       </div>
                     </div>
@@ -496,8 +496,8 @@ export function AnalyticsClient() {
                         : [...prev, m]
                     )
                   }
-                  className={`px-3.5 py-1.5 rounded-xl border-2 border-black text-xs font-black cursor-pointer ${
-                    selected ? 'bg-[#FACC15] shadow-[2px_2px_0_#000]' : 'bg-white'
+                  className={`px-3.5 py-1.5 rounded-xl border border-slate-200/70 text-xs font-black cursor-pointer ${
+                    selected ? 'bg-[#FACC15] shadow-sm' : 'bg-white'
                   }`}
                 >
                   Tháng {dayjs(m).format('M')}
@@ -509,11 +509,11 @@ export function AnalyticsClient() {
           <NeoFolderCard tabLabel="BIỂU ĐỒ THU CHI THEO THÁNG" tabColor="#6366F1" tabTextColor="#FFFFFF">
             <div className="flex items-center gap-4 text-xs font-bold mb-4">
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 bg-[#22C55E] border border-black rounded-sm inline-block" />
+                <span className="w-3 h-3 bg-[#22C55E] border border-slate-200/70 rounded-sm inline-block" />
                 Thu nhập
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 bg-[#FB7185] border border-black rounded-sm inline-block" />
+                <span className="w-3 h-3 bg-[#FB7185] border border-slate-200/70 rounded-sm inline-block" />
                 Chi tiêu
               </span>
             </div>
@@ -523,12 +523,12 @@ export function AnalyticsClient() {
                 <div key={m.month} className="flex-1 flex flex-col items-center gap-2 h-full max-w-[100px]">
                   <div className="flex-1 w-full flex items-end justify-center gap-2">
                     <div
-                      className="w-5 sm:w-7 bg-[#22C55E] border-2 border-black rounded-t-lg"
+                      className="w-5 sm:w-7 bg-[#22C55E] border border-slate-200/70 rounded-t-lg"
                       style={{ height: `${Math.max(6, (m.income / maxCompareBar) * 100)}%` }}
                       title={`Thu: ${formatVND(m.income)}`}
                     />
                     <div
-                      className="w-5 sm:w-7 bg-[#FB7185] border-2 border-black rounded-t-lg"
+                      className="w-5 sm:w-7 bg-[#FB7185] border border-slate-200/70 rounded-t-lg"
                       style={{ height: `${Math.max(6, (m.expense / maxCompareBar) * 100)}%` }}
                       title={`Chi: ${formatVND(m.expense)}`}
                     />

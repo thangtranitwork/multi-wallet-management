@@ -373,51 +373,51 @@ export function SettingsClient({ user }: { user: SessionUser }) {
       <div className="flex items-center gap-3">
         <Link
           href="/dashboard"
-          className="w-10 h-10 rounded-full bg-white border-2 border-black shadow-[2px_2px_0_#000] flex items-center justify-center"
+          className="w-10 h-10 rounded-full bg-white shadow-sm border border-slate-100 flex items-center justify-center hover:bg-slate-50 transition"
           aria-label="Quay lại"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5 text-slate-700" />
         </Link>
-        <h1 className="text-2xl font-black tracking-tight">Cài Đặt & Dữ Liệu</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-[#161822]">Cài Đặt & Dữ Liệu</h1>
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-[#FFE4E6] border-2 border-black text-sm font-bold text-[#B91C1C]">
+        <div className="p-3.5 rounded-2xl bg-[#FFE4EA] text-sm font-semibold text-[#BE123C]">
           {error}
         </div>
       )}
       {message && (
-        <div className="p-3 rounded-xl bg-[#DCFCE7] border-2 border-black text-sm font-bold text-[#15803D] flex items-center gap-2">
+        <div className="p-3.5 rounded-2xl bg-[#D9F5EE] text-sm font-semibold text-[#0F766E] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           {message}
         </div>
       )}
 
-      {/* 1. Dữ liệu hiện tại (Accordion chuẩn mobile app) */}
+      {/* 1. Dữ liệu hiện tại */}
       <div className="space-y-2">
         <button
           type="button"
           onClick={() => setOpenSection((s) => (s === 'data_summary' ? null : 'data_summary'))}
-          className="w-full neo-card rounded-3xl p-4 bg-[#FACC15] flex items-center justify-between gap-3 text-left cursor-pointer"
+          className="w-full neo-card rounded-[26px] p-4 bg-[#FEF3C7] flex items-center justify-between gap-3 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-white border-2 border-black flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center shrink-0 text-[#B45309]">
               <PieChart className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <p className="font-black text-sm uppercase">DỮ LIỆU HIỆN TẠI</p>
-              <p className="text-xs font-semibold text-black/75 truncate">
+              <p className="font-bold text-sm uppercase text-[#161822]">DỮ LIỆU HIỆN TẠI</p>
+              <p className="text-xs font-medium text-slate-600 truncate">
                 Ví, giao dịch, nợ & danh mục
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1 rounded-full bg-white border-2 border-black text-xs font-black">
+            <span className="px-3 py-1 rounded-full bg-white shadow-sm text-xs font-bold text-[#161822]">
               {loading ? '...' : `${walletCount} ví · ${txCount} GD`}
             </span>
-            <span className="w-8 h-8 rounded-full bg-white border-2 border-black flex items-center justify-center">
+            <span className="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center">
               <ChevronDown
-                className={`w-4 h-4 transition-transform ${
+                className={`w-4 h-4 text-slate-600 transition-transform ${
                   openSection === 'data_summary' ? 'rotate-180' : ''
                 }`}
               />
@@ -457,7 +457,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
           className="w-full neo-card rounded-3xl p-4 bg-[#FFEDD5] flex items-center justify-between gap-3 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-white border-2 border-black flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-2xl bg-white border border-slate-200/70 flex items-center justify-center shrink-0">
               <Tag className="w-5 h-5" />
             </span>
             <div className="min-w-0">
@@ -466,10 +466,10 @@ export function SettingsClient({ user }: { user: SessionUser }) {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1 rounded-full bg-white border-2 border-black text-xs font-black">
+            <span className="px-3 py-1 rounded-full bg-white border border-slate-200/70 text-xs font-black">
               {categories.length} danh mục
             </span>
-            <span className="w-8 h-8 rounded-full bg-white border-2 border-black flex items-center justify-center">
+            <span className="w-8 h-8 rounded-full bg-white border border-slate-200/70 flex items-center justify-center">
               <ChevronDown
                 className={`w-4 h-4 transition-transform ${
                   openSection === 'categories' ? 'rotate-180' : ''
@@ -514,8 +514,8 @@ export function SettingsClient({ user }: { user: SessionUser }) {
                   key={c}
                   type="button"
                   onClick={() => setCatColor(c)}
-                  className={`w-6 h-6 rounded-full border-2 border-black cursor-pointer ${
-                    catColor === c ? 'ring-2 ring-offset-2 ring-black' : ''
+                  className={`w-6 h-6 rounded-full border border-slate-200/70 cursor-pointer ${
+                    catColor === c ? 'ring-2 ring-offset-2 ring-[#351C6A]' : ''
                   }`}
                   style={{ backgroundColor: c }}
                   aria-label={c}
@@ -533,7 +533,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
                   >
                     <span className="flex items-center gap-2 text-sm font-bold truncate">
                       <span
-                        className="w-3 h-3 rounded-full border border-black shrink-0"
+                        className="w-3 h-3 rounded-full border border-slate-200/70 shrink-0"
                         style={{ backgroundColor: c.color }}
                       />
                       {c.name}
@@ -541,7 +541,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
                     <button
                       type="button"
                       onClick={() => handleDeleteCategory(c)}
-                      className="p-1 rounded-md border border-black bg-[#FFE4E6] cursor-pointer"
+                      className="p-1 rounded-md border border-slate-200/70 bg-[#FFE4E6] cursor-pointer"
                       aria-label="Xoá danh mục"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -558,7 +558,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
                   >
                     <span className="flex items-center gap-2 text-sm font-bold truncate">
                       <span
-                        className="w-3 h-3 rounded-full border border-black shrink-0"
+                        className="w-3 h-3 rounded-full border border-slate-200/70 shrink-0"
                         style={{ backgroundColor: c.color }}
                       />
                       {c.name}
@@ -566,7 +566,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
                     <button
                       type="button"
                       onClick={() => handleDeleteCategory(c)}
-                      className="p-1 rounded-md border border-black bg-[#FFE4E6] cursor-pointer"
+                      className="p-1 rounded-md border border-slate-200/70 bg-[#FFE4E6] cursor-pointer"
                       aria-label="Xoá danh mục"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -587,7 +587,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
           className="w-full neo-card rounded-3xl p-4 bg-[#E0E7FF] flex items-center justify-between gap-3 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-white border-2 border-black flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-2xl bg-white border border-slate-200/70 flex items-center justify-center shrink-0">
               <Sparkles className="w-5 h-5" />
             </span>
             <div className="min-w-0">
@@ -598,10 +598,10 @@ export function SettingsClient({ user }: { user: SessionUser }) {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1 rounded-full bg-white border-2 border-black text-xs font-black">
+            <span className="px-3 py-1 rounded-full bg-white border border-slate-200/70 text-xs font-black">
               {userGeminiKey.trim() ? 'Đã cấu hình' : 'Sẵn sàng'}
             </span>
-            <span className="w-8 h-8 rounded-full bg-white border-2 border-black flex items-center justify-center">
+            <span className="w-8 h-8 rounded-full bg-white border border-slate-200/70 flex items-center justify-center">
               <ChevronDown
                 className={`w-4 h-4 transition-transform ${
                   openSection === 'ai' ? 'rotate-180' : ''
@@ -635,7 +635,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
               </div>
             </div>
 
-            <div className="pt-2 border-t border-black/15">
+            <div className="pt-2 border-t border-slate-100">
               <label className="block text-xs font-black uppercase mb-1.5">
                 Nhân cách Trợ lý AI
               </label>
@@ -655,7 +655,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
               />
             </div>
 
-            <div className="pt-2 border-t border-black/15 space-y-2.5">
+            <div className="pt-2 border-t border-slate-100 space-y-2.5">
               <label className="flex items-center gap-2 text-xs font-black cursor-pointer">
                 <input
                   type="checkbox"
@@ -666,7 +666,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
                       sensitive_mask_label: sensitiveMaskLabel,
                     })
                   }
-                  className="w-4 h-4 accent-black"
+                  className="w-4 h-4 accent-[#351C6A]"
                 />
                 Che tên món nhạy cảm khi quét hóa đơn & sao kê AI
               </label>
@@ -715,7 +715,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
           className="w-full neo-card rounded-3xl p-4 bg-[#FEF9C3] flex items-center justify-between gap-3 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-white border-2 border-black flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-2xl bg-white border border-slate-200/70 flex items-center justify-center shrink-0">
               <ImageIcon className="w-5 h-5" />
             </span>
             <div className="min-w-0">
@@ -724,10 +724,10 @@ export function SettingsClient({ user }: { user: SessionUser }) {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1 rounded-full bg-white border-2 border-black text-xs font-black">
+            <span className="px-3 py-1 rounded-full bg-white border border-slate-200/70 text-xs font-black">
               {imageTxCount} giao dịch
             </span>
-            <span className="w-8 h-8 rounded-full bg-white border-2 border-black flex items-center justify-center">
+            <span className="w-8 h-8 rounded-full bg-white border border-slate-200/70 flex items-center justify-center">
               <ChevronDown
                 className={`w-4 h-4 transition-transform ${
                   openSection === 'images' ? 'rotate-180' : ''
@@ -768,7 +768,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
           className="w-full neo-card rounded-3xl p-4 bg-[#38BDF8] flex items-center justify-between gap-3 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-white border-2 border-black flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-2xl bg-white border border-slate-200/70 flex items-center justify-center shrink-0">
               <CloudUpload className="w-5 h-5" />
             </span>
             <div className="min-w-0">
@@ -779,10 +779,10 @@ export function SettingsClient({ user }: { user: SessionUser }) {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1 rounded-full bg-white border-2 border-black text-xs font-black">
+            <span className="px-3 py-1 rounded-full bg-white border border-slate-200/70 text-xs font-black">
               {cloudConfig.enabled ? 'Đang bật' : 'Chưa bật'}
             </span>
-            <span className="w-8 h-8 rounded-full bg-white border-2 border-black flex items-center justify-center">
+            <span className="w-8 h-8 rounded-full bg-white border border-slate-200/70 flex items-center justify-center">
               <ChevronDown
                 className={`w-4 h-4 transition-transform ${
                   openSection === 'cloudinary' ? 'rotate-180' : ''
@@ -800,12 +800,12 @@ export function SettingsClient({ user }: { user: SessionUser }) {
                   type="checkbox"
                   checked={cloudConfig.enabled}
                   onChange={(e) => handleSaveCloudinary({ enabled: e.target.checked })}
-                  className="w-4 h-4 accent-black"
+                  className="w-4 h-4 accent-[#351C6A]"
                 />
                 Dùng Cloudinary cá nhân (Unsigned Preset)
               </label>
               <span
-                className={`px-2.5 py-0.5 rounded-full border border-black text-[11px] font-black ${
+                className={`px-2.5 py-0.5 rounded-full border border-slate-200/70 text-[11px] font-black ${
                   cloudConfig.enabled
                     ? 'bg-[#DCFCE7] text-[#15803D]'
                     : 'bg-[#F3F4F6] text-[#6B7280]'
@@ -882,7 +882,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
 
             {cloudTestResult && (
               <div
-                className={`p-2.5 rounded-xl border-2 border-black text-xs font-bold ${
+                className={`p-2.5 rounded-xl border border-slate-200/70 text-xs font-bold ${
                   cloudTestResult.success
                     ? 'bg-[#DCFCE7] text-[#15803D]'
                     : 'bg-[#FFE4E6] text-[#B91C1C]'
@@ -892,7 +892,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
               </div>
             )}
 
-            <div className="pt-2 border-t border-black/15">
+            <div className="pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setShowCloudGuide((v) => !v)}
@@ -904,7 +904,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
                   : 'Xem cách lấy Preset miễn phí trên Cloudinary'}
               </button>
               {showCloudGuide && (
-                <div className="mt-2 p-3 rounded-xl bg-[#F0F9FF] border border-black/20 space-y-1 text-xs font-medium">
+                <div className="mt-2 p-3 rounded-xl bg-[#F0F9FF] border border-slate-200/80 space-y-1 text-xs font-medium">
                   <p>
                     <strong>Bước 1:</strong> Đăng ký tài khoản miễn phí tại{' '}
                     <span className="font-bold text-[#0284C7]">cloudinary.com</span> và lấy Cloud
@@ -934,7 +934,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
           className="w-full neo-card rounded-3xl p-4 bg-[#86EFAC] flex items-center justify-between gap-3 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-white border-2 border-black flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-2xl bg-white border border-slate-200/70 flex items-center justify-center shrink-0">
               <Download className="w-5 h-5" />
             </span>
             <div className="min-w-0">
@@ -945,10 +945,10 @@ export function SettingsClient({ user }: { user: SessionUser }) {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1 rounded-full bg-white border-2 border-black text-xs font-black">
+            <span className="px-3 py-1 rounded-full bg-white border border-slate-200/70 text-xs font-black">
               Xuất file
             </span>
-            <span className="w-8 h-8 rounded-full bg-white border-2 border-black flex items-center justify-center">
+            <span className="w-8 h-8 rounded-full bg-white border border-slate-200/70 flex items-center justify-center">
               <ChevronDown
                 className={`w-4 h-4 transition-transform ${
                   openSection === 'export' ? 'rotate-180' : ''
@@ -992,7 +992,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
           className="w-full neo-card rounded-3xl p-4 bg-[#7DD3FC] flex items-center justify-between gap-3 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-white border-2 border-black flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 rounded-2xl bg-white border border-slate-200/70 flex items-center justify-center shrink-0">
               {importing ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
@@ -1007,10 +1007,10 @@ export function SettingsClient({ user }: { user: SessionUser }) {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1 rounded-full bg-white border-2 border-black text-xs font-black">
+            <span className="px-3 py-1 rounded-full bg-white border border-slate-200/70 text-xs font-black">
               Khôi phục
             </span>
-            <span className="w-8 h-8 rounded-full bg-white border-2 border-black flex items-center justify-center">
+            <span className="w-8 h-8 rounded-full bg-white border border-slate-200/70 flex items-center justify-center">
               <ChevronDown
                 className={`w-4 h-4 transition-transform ${
                   openSection === 'import' ? 'rotate-180' : ''
@@ -1034,7 +1034,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
               />
             </label>
 
-            <div className="pt-2 border-t border-black/15 space-y-2">
+            <div className="pt-2 border-t border-slate-100 space-y-2">
               <label className="block text-xs font-black uppercase">
                 Hoặc dán mã JSON sao lưu
               </label>
@@ -1064,7 +1064,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
           href="/split-bill"
           className="neo-card rounded-3xl p-4 bg-[#ECFCCB] flex items-center gap-3"
         >
-          <span className="w-9 h-9 rounded-xl bg-white border-2 border-black flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-white border border-slate-200/70 flex items-center justify-center shrink-0">
             <Split className="w-4 h-4" />
           </span>
           <span className="font-black text-xs uppercase">Chia tiền</span>
@@ -1073,7 +1073,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
           href="/planned"
           className="neo-card rounded-3xl p-4 bg-[#FFEDD5] flex items-center gap-3"
         >
-          <span className="w-9 h-9 rounded-xl bg-white border-2 border-black flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-white border border-slate-200/70 flex items-center justify-center shrink-0">
             <CalendarClock className="w-4 h-4" />
           </span>
           <span className="font-black text-xs uppercase">Dự chi</span>
@@ -1089,7 +1089,7 @@ export function SettingsClient({ user }: { user: SessionUser }) {
         <button
           type="button"
           onClick={handleLogout}
-          className="px-3.5 py-2 rounded-full bg-white border-2 border-black text-xs font-black flex items-center gap-1.5 cursor-pointer shrink-0"
+          className="px-3.5 py-2 rounded-full bg-white border border-slate-200/70 text-xs font-black flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <LogOut className="w-3.5 h-3.5" />
           Đăng xuất

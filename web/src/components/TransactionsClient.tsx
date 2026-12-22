@@ -404,7 +404,7 @@ export function TransactionsClient() {
           <button
             type="button"
             onClick={() => setHideBalance((v) => !v)}
-            className="w-10 h-10 rounded-xl bg-white border-2 border-black shadow-[2px_2px_0_#000] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-xl bg-white border border-slate-200/70 shadow-sm flex items-center justify-center cursor-pointer"
             aria-label={hideBalance ? 'Hiện số tiền' : 'Ẩn số tiền'}
           >
             {hideBalance ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
@@ -430,7 +430,7 @@ export function TransactionsClient() {
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="Tìm theo mô tả, danh mục, số tiền..."
-            className="w-full neo-input rounded-2xl pl-10 pr-4 py-2.5 text-sm font-medium shadow-[2px_2px_0_#000]"
+            className="w-full neo-input rounded-2xl pl-10 pr-4 py-2.5 text-sm font-medium shadow-sm"
           />
         </div>
         <div className="grid grid-cols-2 gap-2.5">
@@ -477,7 +477,7 @@ export function TransactionsClient() {
       </div>
 
       {error && !showModal && (
-        <div className="p-3 rounded-xl bg-[#FFE4E6] border-2 border-black text-sm font-bold text-[#B91C1C]">
+        <div className="p-3 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-sm font-bold text-[#B91C1C]">
           {error}
         </div>
       )}
@@ -496,7 +496,7 @@ export function TransactionsClient() {
           {groupedByDay.map((group) => (
             <section key={group.date} className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="px-2.5 py-0.5 rounded-lg bg-white border-2 border-black text-[11px] font-black">
+                <span className="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200/70 text-[11px] font-black">
                   {formatDayGroupLabel(group.date)}
                 </span>
                 <span
@@ -524,12 +524,12 @@ export function TransactionsClient() {
                       key={tx.id}
                       onClick={() => editable && openEdit(tx)}
                       className={`neo-card-sm rounded-2xl p-3 flex items-center justify-between gap-3 ${
-                        editable ? 'cursor-pointer hover:bg-[#FAF8F5]' : ''
+                        editable ? 'cursor-pointer hover:bg-[#F5F7FB]' : ''
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className="w-10 h-10 rounded-xl border-2 border-black flex items-center justify-center shrink-0"
+                          className="w-10 h-10 rounded-xl border border-slate-200/70 flex items-center justify-center shrink-0"
                           style={{ backgroundColor: cat?.color || sourceWallet?.color || '#FACC15' }}
                         >
                           <ReceiptText className="w-5 h-5 text-black" strokeWidth={2.5} />
@@ -539,12 +539,12 @@ export function TransactionsClient() {
                             {cat?.name || TX_TYPE_LABELS[tx.type] || tx.type}
                           </p>
                           <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                            <span className="px-1.5 py-0.5 rounded-md bg-white border border-black text-[10px] font-black">
+                            <span className="px-1.5 py-0.5 rounded-md bg-white border border-slate-200/70 text-[10px] font-black">
                               {sourceWallet?.name || 'Ví'}
                               {destWallet ? ` → ${destWallet.name}` : ''}
                             </span>
                             {tx.image_uris && tx.image_uris.length > 0 && (
-                              <span className="px-1.5 py-0.5 rounded-md bg-[#FEF9C3] border border-black text-[10px] font-black inline-flex items-center gap-0.5">
+                              <span className="px-1.5 py-0.5 rounded-md bg-[#FEF9C3] border border-slate-200/70 text-[10px] font-black inline-flex items-center gap-0.5">
                                 <ImageIcon className="w-2.5 h-2.5" />
                                 {tx.image_uris.length}
                               </span>
@@ -608,7 +608,7 @@ export function TransactionsClient() {
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-lg border-2 border-black bg-[#F3F4F6] cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200/70 bg-[#F3F4F6] cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
@@ -616,7 +616,7 @@ export function TransactionsClient() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-3 gap-2 p-1 bg-[#F3F4F6] border-2 border-black rounded-2xl">
+              <div className="grid grid-cols-3 gap-2 p-1 bg-[#F3F4F6] border border-slate-200/70 rounded-2xl">
                 {(['expense', 'income', 'transfer'] as EditableTxType[]).map((t) => (
                   <button
                     key={t}
@@ -631,10 +631,10 @@ export function TransactionsClient() {
                     className={`py-2 text-xs font-black rounded-xl cursor-pointer ${
                       form.type === t
                         ? t === 'expense'
-                          ? 'bg-[#FFE4E6] border-2 border-black'
+                          ? 'bg-[#FFE4E6] border border-slate-200/70'
                           : t === 'income'
-                          ? 'bg-[#DCFCE7] border-2 border-black'
-                          : 'bg-[#E0F2FE] border-2 border-black'
+                          ? 'bg-[#DCFCE7] border border-slate-200/70'
+                          : 'bg-[#E0F2FE] border border-slate-200/70'
                         : 'text-gray-600'
                     }`}
                   >
@@ -679,7 +679,7 @@ export function TransactionsClient() {
                             setFirstDueDate(nextDue.format('YYYY-MM-DD'));
                           }
                         }}
-                        className={`px-3 py-1.5 rounded-xl border-2 border-black text-xs font-black cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-xl border border-slate-200/70 text-xs font-black cursor-pointer ${
                           active ? 'bg-black text-white' : 'bg-white'
                         }`}
                       >
@@ -691,9 +691,9 @@ export function TransactionsClient() {
               </div>
 
               {!form.id && form.type === 'expense' && walletMap.get(form.wallet_id)?.type === 'credit' && (
-                <div className="neo-card-sm rounded-2xl p-3.5 bg-[#FAF8F5] space-y-3">
+                <div className="neo-card-sm rounded-2xl p-3.5 bg-[#F5F7FB] space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-1 rounded-lg bg-[#FEF9C3] border border-black text-xs font-black">
+                    <span className="px-2.5 py-1 rounded-lg bg-[#FEF9C3] border border-slate-200/70 text-xs font-black">
                       {walletMap.get(form.wallet_id)?.name} · TRẢ SAU
                     </span>
                     <label className="flex items-center gap-1.5 text-xs font-black cursor-pointer">
@@ -701,7 +701,7 @@ export function TransactionsClient() {
                         type="checkbox"
                         checked={creditPlanEnabled}
                         onChange={(e) => setCreditPlanEnabled(e.target.checked)}
-                        className="w-4 h-4 accent-black"
+                        className="w-4 h-4 accent-[#351C6A]"
                       />
                       Hẹn lịch trả
                     </label>
@@ -713,7 +713,7 @@ export function TransactionsClient() {
                         <button
                           type="button"
                           onClick={() => setInstallmentCount('1')}
-                          className={`py-2 rounded-xl border-2 border-black text-xs font-black cursor-pointer ${
+                          className={`py-2 rounded-xl border border-slate-200/70 text-xs font-black cursor-pointer ${
                             Number(installmentCount) <= 1 ? 'bg-[#FACC15]' : 'bg-white'
                           }`}
                         >
@@ -724,7 +724,7 @@ export function TransactionsClient() {
                           onClick={() => {
                             if (Number(installmentCount) <= 1) setInstallmentCount('3');
                           }}
-                          className={`py-2 rounded-xl border-2 border-black text-xs font-black cursor-pointer ${
+                          className={`py-2 rounded-xl border border-slate-200/70 text-xs font-black cursor-pointer ${
                             Number(installmentCount) > 1 ? 'bg-[#FACC15]' : 'bg-white'
                           }`}
                         >
@@ -770,7 +770,7 @@ export function TransactionsClient() {
                               onClick={() =>
                                 setFirstDueDate(dayjs().add(days, 'day').format('YYYY-MM-DD'))
                               }
-                              className="px-2.5 py-1 rounded-lg border-2 border-black bg-white hover:bg-[#FEF9C3] text-[11px] font-black cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg border border-slate-200/70 bg-white hover:bg-[#FEF9C3] text-[11px] font-black cursor-pointer"
                             >
                               +{days} ngày
                             </button>
@@ -828,7 +828,7 @@ export function TransactionsClient() {
                           key={c.id}
                           type="button"
                           onClick={() => setForm({ ...form, category_id: c.id })}
-                          className={`px-2.5 py-1 rounded-xl border-2 border-black text-xs font-black cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-xl border border-slate-200/70 text-xs font-black cursor-pointer ${
                             active ? 'bg-[#FB923C] text-black' : 'bg-white'
                           }`}
                         >
@@ -865,7 +865,7 @@ export function TransactionsClient() {
                       key={opt.label}
                       type="button"
                       onClick={() => setForm({ ...form, transacted_at: opt.date })}
-                      className={`py-1.5 rounded-xl border-2 border-black text-xs font-black cursor-pointer ${
+                      className={`py-1.5 rounded-xl border border-slate-200/70 text-xs font-black cursor-pointer ${
                         form.transacted_at === opt.date ? 'bg-black text-white' : 'bg-white'
                       }`}
                     >
@@ -893,11 +893,11 @@ export function TransactionsClient() {
                 />
               </div>
 
-              <div className="neo-card-sm rounded-xl p-3 space-y-2 bg-[#FAF8F5]">
+              <div className="neo-card-sm rounded-xl p-3 space-y-2 bg-[#F5F7FB]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-black uppercase">ẢNH</span>
                   <div className="flex flex-wrap gap-2">
-                    <label className="px-2.5 py-1 rounded-lg bg-[#E0E7FF] border-2 border-black text-xs font-black flex items-center gap-1 cursor-pointer">
+                    <label className="px-2.5 py-1 rounded-lg bg-[#E0E7FF] border border-slate-200/70 text-xs font-black flex items-center gap-1 cursor-pointer">
                       {scanningReceipt ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
@@ -912,7 +912,7 @@ export function TransactionsClient() {
                         className="hidden"
                       />
                     </label>
-                    <label className="px-2.5 py-1 rounded-lg bg-[#E0F2FE] border-2 border-black text-xs font-black flex items-center gap-1 cursor-pointer">
+                    <label className="px-2.5 py-1 rounded-lg bg-[#E0F2FE] border border-slate-200/70 text-xs font-black flex items-center gap-1 cursor-pointer">
                       {uploadingImage ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
@@ -935,7 +935,7 @@ export function TransactionsClient() {
                     {form.image_uris.map((url, idx) => (
                       <div
                         key={url}
-                        className="relative w-16 h-16 border-2 border-black rounded-lg overflow-hidden"
+                        className="relative w-16 h-16 border border-slate-200/70 rounded-lg overflow-hidden"
                       >
                         <a href={url} target="_blank" rel="noreferrer">
                           <img
@@ -964,7 +964,7 @@ export function TransactionsClient() {
               </div>
 
               {error && (
-                <div className="p-3 rounded-xl bg-[#FFE4E6] border-2 border-black text-sm font-bold text-[#B91C1C]">
+                <div className="p-3 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-sm font-bold text-[#B91C1C]">
                   {error}
                 </div>
               )}

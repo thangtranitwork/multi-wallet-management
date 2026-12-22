@@ -356,7 +356,7 @@ export function AICopilotClient() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#38BDF8] border-2 border-black shadow-[3px_3px_0_#000] flex items-center justify-center">
+          <div className="w-11 h-11 rounded-2xl bg-[#38BDF8] border border-slate-200/70 shadow-[0_6px_16px_-4px_rgba(31,21,66,0.12)] flex items-center justify-center">
             <Sparkles className="w-6 h-6" strokeWidth={2.5} />
           </div>
           <div>
@@ -364,7 +364,7 @@ export function AICopilotClient() {
             <button
               type="button"
               onClick={() => setShowPersonalityPicker((v) => !v)}
-              className="mt-0.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-black text-[11px] font-black cursor-pointer"
+              className="mt-0.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-slate-200/70 text-[11px] font-black cursor-pointer"
               style={{ backgroundColor: currentPersonality.color }}
             >
               {currentPersonality.name} · Đổi
@@ -381,7 +381,7 @@ export function AICopilotClient() {
               }
               setTtsEnabled((v) => !v);
             }}
-            className={`w-10 h-10 rounded-xl border-2 border-black shadow-[2px_2px_0_#000] flex items-center justify-center cursor-pointer ${
+            className={`w-10 h-10 rounded-xl border border-slate-200/70 shadow-sm flex items-center justify-center cursor-pointer ${
               ttsEnabled ? 'bg-[#22C55E]' : 'bg-white'
             }`}
             aria-label="Bật tắt giọng đọc"
@@ -399,7 +399,7 @@ export function AICopilotClient() {
                 },
               ])
             }
-            className="w-10 h-10 rounded-xl bg-white border-2 border-black shadow-[2px_2px_0_#000] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-xl bg-white border border-slate-200/70 shadow-sm flex items-center justify-center cursor-pointer"
             aria-label="Làm mới hội thoại"
           >
             <RotateCcw className="w-4 h-4" />
@@ -418,14 +418,14 @@ export function AICopilotClient() {
                 key={pid}
                 type="button"
                 onClick={() => handleChangePersonality(pid)}
-                className={`p-3 rounded-xl border-2 border-black text-left transition cursor-pointer ${
-                  active ? 'shadow-[3px_3px_0_#000]' : 'bg-[#FAF8F5] hover:bg-white'
+                className={`p-3 rounded-xl border border-slate-200/70 text-left transition cursor-pointer ${
+                  active ? 'shadow-[0_6px_16px_-4px_rgba(31,21,66,0.12)]' : 'bg-[#F5F7FB] hover:bg-white'
                 }`}
                 style={active ? { backgroundColor: p.color } : undefined}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-black text-sm">{p.name}</span>
-                  <span className="px-2 py-0.5 rounded-full bg-white border border-black text-[10px] font-black">
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200/70 text-[10px] font-black">
                     {p.badge}
                   </span>
                 </div>
@@ -437,7 +437,7 @@ export function AICopilotClient() {
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-[#FFE4E6] border-2 border-black text-sm font-bold text-[#B91C1C]">
+        <div className="p-3 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-sm font-bold text-[#B91C1C]">
           {error}
         </div>
       )}
@@ -456,17 +456,17 @@ export function AICopilotClient() {
                     key={i}
                     src={src}
                     alt={`Đính kèm ${i + 1}`}
-                    className="w-20 h-20 object-cover rounded-xl border-2 border-black"
+                    className="w-20 h-20 object-cover rounded-xl border border-slate-200/70"
                   />
                 ))}
               </div>
             )}
 
             <div
-              className={`max-w-[88%] rounded-2xl px-4 py-3 border-2 border-black text-sm font-medium whitespace-pre-wrap ${
+              className={`max-w-[88%] rounded-2xl px-4 py-3 border border-slate-200/70 text-sm font-medium whitespace-pre-wrap ${
                 m.role === 'user'
-                  ? 'bg-[#FEF9C3] shadow-[3px_3px_0_#000]'
-                  : 'bg-[#F3F4F6] shadow-[3px_3px_0_#000]'
+                  ? 'bg-[#FEF9C3] shadow-[0_6px_16px_-4px_rgba(31,21,66,0.12)]'
+                  : 'bg-[#F3F4F6] shadow-[0_6px_16px_-4px_rgba(31,21,66,0.12)]'
               }`}
             >
               {m.text}
@@ -482,7 +482,7 @@ export function AICopilotClient() {
                     {m.payload.transactions.map((tx, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#FAF8F5] border border-black text-xs"
+                        className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#F5F7FB] border border-slate-200/70 text-xs"
                       >
                         <div className="min-w-0">
                           <p className="font-black truncate">{tx.note}</p>
@@ -602,7 +602,7 @@ export function AICopilotClient() {
             key={q}
             type="button"
             onClick={() => submitPrompt(q)}
-            className="px-3 py-1.5 rounded-full bg-white border-2 border-black text-xs font-bold whitespace-nowrap hover:bg-[#FEF9C3] cursor-pointer shrink-0"
+            className="px-3 py-1.5 rounded-full bg-white border border-slate-200/70 text-xs font-bold whitespace-nowrap hover:bg-[#FEF9C3] cursor-pointer shrink-0"
           >
             {q}
           </button>
@@ -615,7 +615,7 @@ export function AICopilotClient() {
           {selectedImages.map((img, idx) => (
             <div
               key={idx}
-              className="relative w-16 h-16 rounded-xl border-2 border-black overflow-hidden"
+              className="relative w-16 h-16 rounded-xl border border-slate-200/70 overflow-hidden"
             >
               <img src={img.previewUrl} alt="Preview" className="w-full h-full object-cover" />
               <button

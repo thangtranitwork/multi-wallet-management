@@ -288,7 +288,7 @@ export function WalletsClient() {
           <button
             type="button"
             onClick={() => setHideBalance((v) => !v)}
-            className="w-10 h-10 rounded-xl bg-white border-2 border-black shadow-[2px_2px_0_#000] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-xl bg-white border border-slate-200/70 shadow-sm flex items-center justify-center cursor-pointer"
             aria-label={hideBalance ? 'Hiện số dư' : 'Ẩn số dư'}
           >
             {hideBalance ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
@@ -307,7 +307,7 @@ export function WalletsClient() {
       <NeoFolderCard tabLabel="TỔNG TÀI SẢN KHẢ DỤNG" tabColor="#22C55E">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-black uppercase text-gray-600">TỔNG TIỀN CÁC VÍ</p>
-          <span className="px-2.5 py-0.5 rounded-lg bg-[#FACC15] border-2 border-black text-xs font-black">
+          <span className="px-2.5 py-0.5 rounded-lg bg-[#FACC15] border border-slate-200/70 text-xs font-black">
             {includedWallets.length} nguồn
           </span>
         </div>
@@ -315,7 +315,7 @@ export function WalletsClient() {
       </NeoFolderCard>
 
       {error && !showModal && !adjustWallet && (
-        <div className="p-3 rounded-xl bg-[#FFE4E6] border-2 border-black text-sm font-bold text-[#B91C1C]">
+        <div className="p-3 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-sm font-bold text-[#B91C1C]">
           {error}
         </div>
       )}
@@ -346,7 +346,7 @@ export function WalletsClient() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className="w-11 h-11 rounded-xl border-2 border-black flex items-center justify-center shrink-0"
+                      className="w-11 h-11 rounded-xl border border-slate-200/70 flex items-center justify-center shrink-0"
                       style={{ backgroundColor: w.color }}
                     >
                       <WalletTypeIcon type={w.type} />
@@ -367,7 +367,7 @@ export function WalletsClient() {
                         setQrAmount('');
                         setCopiedAccount(false);
                       }}
-                      className={`w-9 h-9 rounded-xl border-2 border-black flex items-center justify-center cursor-pointer ${
+                      className={`w-9 h-9 rounded-xl border border-slate-200/70 flex items-center justify-center cursor-pointer ${
                         hasQr ? 'bg-[#FEF9C3]' : 'bg-white'
                       }`}
                       aria-label="Mã QR"
@@ -377,13 +377,13 @@ export function WalletsClient() {
                     <button
                       type="button"
                       onClick={() => setOpenMenuId((cur) => (cur === w.id ? null : w.id))}
-                      className="w-9 h-9 rounded-xl border-2 border-black bg-white flex items-center justify-center cursor-pointer"
+                      className="w-9 h-9 rounded-xl border border-slate-200/70 bg-white flex items-center justify-center cursor-pointer"
                       aria-label="Tuỳ chọn"
                     >
                       <MoreVertical className="w-4 h-4" />
                     </button>
                     {openMenuId === w.id && (
-                      <div className="absolute right-0 top-11 z-20 w-40 bg-white border-2 border-black rounded-xl shadow-[3px_3px_0_#000] p-1 space-y-1">
+                      <div className="absolute right-0 top-11 z-20 w-40 bg-white border border-slate-200/70 rounded-xl shadow-[0_6px_16px_-4px_rgba(31,21,66,0.12)] p-1 space-y-1">
                         <button
                           type="button"
                           onClick={() => openEdit(w)}
@@ -405,7 +405,7 @@ export function WalletsClient() {
                   </div>
                 </div>
 
-                <div className="my-3 pt-3 border-t border-black/15">
+                <div className="my-3 pt-3 border-t border-slate-100">
                   <p className="text-[11px] font-black uppercase text-gray-500">SỐ DƯ</p>
                   <p className="text-2xl font-black mt-0.5">{mask(w.balance)}</p>
                   {w.type === 'credit' && w.credit_limit > 0 && (
@@ -424,14 +424,14 @@ export function WalletsClient() {
                       setAdjustNote('');
                       setError(null);
                     }}
-                    className="py-2 px-3 rounded-xl border-2 border-black bg-[#FAF8F5] hover:bg-[#FEF9C3] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="py-2 px-3 rounded-xl border border-slate-200/70 bg-[#F5F7FB] hover:bg-[#FEF9C3] text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <ArrowUpDown className="w-3.5 h-3.5" />
                     Cân đối số dư
                   </button>
                   <Link
                     href={`/transactions?wallet_id=${encodeURIComponent(w.id)}`}
-                    className="py-2 px-3 rounded-xl border-2 border-black bg-[#FAF8F5] hover:bg-[#E0F2FE] text-xs font-black flex items-center justify-center gap-1.5"
+                    className="py-2 px-3 rounded-xl border border-slate-200/70 bg-[#F5F7FB] hover:bg-[#E0F2FE] text-xs font-black flex items-center justify-center gap-1.5"
                   >
                     <ReceiptText className="w-3.5 h-3.5" />
                     Lịch sử
@@ -454,7 +454,7 @@ export function WalletsClient() {
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-lg border-2 border-black bg-[#F3F4F6] cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200/70 bg-[#F3F4F6] cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
@@ -484,8 +484,8 @@ export function WalletsClient() {
                         key={t.id}
                         type="button"
                         onClick={() => setForm({ ...form, type: t.id })}
-                        className={`px-3 py-2 rounded-xl border-2 border-black text-xs font-black flex items-center gap-2 cursor-pointer ${
-                          active ? 'bg-[#FACC15] shadow-[2px_2px_0_#000]' : 'bg-white'
+                        className={`px-3 py-2 rounded-xl border border-slate-200/70 text-xs font-black flex items-center gap-2 cursor-pointer ${
+                          active ? 'bg-[#FACC15] shadow-sm' : 'bg-white'
                         }`}
                       >
                         <WalletTypeIcon type={t.id} />
@@ -545,7 +545,7 @@ export function WalletsClient() {
                 </div>
               )}
 
-              <div className="space-y-3 p-3.5 rounded-xl bg-[#FAF8F5] border-2 border-black">
+              <div className="space-y-3 p-3.5 rounded-xl bg-[#F5F7FB] border border-slate-200/70">
                 <p className="text-xs font-black uppercase">Thông tin VietQR NAPAS 24/7</p>
                 <NeoSelect
                   value={QUICK_BANKS.some((b) => b.value === form.bank_bin) ? form.bank_bin : ''}
@@ -586,8 +586,8 @@ export function WalletsClient() {
                       key={c}
                       type="button"
                       onClick={() => setForm({ ...form, color: c })}
-                      className={`w-7 h-7 rounded-full border-2 border-black cursor-pointer ${
-                        form.color === c ? 'ring-2 ring-offset-2 ring-black' : ''
+                      className={`w-7 h-7 rounded-full border border-slate-200/70 cursor-pointer ${
+                        form.color === c ? 'ring-2 ring-offset-2 ring-[#351C6A]' : ''
                       }`}
                       style={{ backgroundColor: c }}
                       aria-label={c}
@@ -601,13 +601,13 @@ export function WalletsClient() {
                   type="checkbox"
                   checked={form.is_excluded}
                   onChange={(e) => setForm({ ...form, is_excluded: e.target.checked })}
-                  className="w-4 h-4 accent-black"
+                  className="w-4 h-4 accent-[#351C6A]"
                 />
                 Loại trừ khỏi tổng tài sản
               </label>
 
               {error && (
-                <div className="p-3 rounded-xl bg-[#FFE4E6] border-2 border-black text-sm font-bold text-[#B91C1C]">
+                <div className="p-3 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-sm font-bold text-[#B91C1C]">
                   {error}
                 </div>
               )}
@@ -643,14 +643,14 @@ export function WalletsClient() {
               <button
                 type="button"
                 onClick={() => setAdjustWallet(null)}
-                className="p-1.5 rounded-lg border-2 border-black bg-[#F3F4F6] cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200/70 bg-[#F3F4F6] cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="neo-card-sm rounded-xl p-3.5 bg-[#FAF8F5]">
+            <div className="neo-card-sm rounded-xl p-3.5 bg-[#F5F7FB]">
               <p className="text-xs font-bold text-gray-600">Số dư hiện tại trên sổ sách:</p>
               <p className="text-2xl font-black mt-0.5">{formatVND(adjustWallet.balance)}</p>
             </div>
@@ -677,7 +677,7 @@ export function WalletsClient() {
                 />
               </div>
               {error && (
-                <div className="p-2.5 rounded-xl bg-[#FFE4E6] border-2 border-black text-xs font-bold text-[#B91C1C]">
+                <div className="p-2.5 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-xs font-bold text-[#B91C1C]">
                   {error}
                 </div>
               )}
@@ -708,7 +708,7 @@ export function WalletsClient() {
               <button
                 type="button"
                 onClick={() => setQrWallet(null)}
-                className="p-1.5 rounded-lg border-2 border-black bg-[#F3F4F6] cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200/70 bg-[#F3F4F6] cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
@@ -729,8 +729,8 @@ export function WalletsClient() {
                         setQrWallet(w);
                         setCopiedAccount(false);
                       }}
-                      className={`px-3 py-1 rounded-xl border-2 border-black text-xs font-black cursor-pointer ${
-                        w.id === qrWallet.id ? 'bg-[#FACC15] shadow-[2px_2px_0_#000]' : 'bg-white'
+                      className={`px-3 py-1 rounded-xl border border-slate-200/70 text-xs font-black cursor-pointer ${
+                        w.id === qrWallet.id ? 'bg-[#FACC15] shadow-sm' : 'bg-white'
                       }`}
                     >
                       {w.name}
@@ -763,7 +763,7 @@ export function WalletsClient() {
                     navigator.clipboard.writeText(qrWallet.bank_account || '');
                     setCopiedAccount(true);
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-[#DCFCE7] border border-black text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#DCFCE7] border border-slate-200/70 text-xs font-black flex items-center gap-1.5 cursor-pointer"
                 >
                   {qrWallet.bank_account}
                   {copiedAccount ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}

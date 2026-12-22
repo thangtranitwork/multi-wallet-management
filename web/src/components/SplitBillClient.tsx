@@ -459,7 +459,7 @@ export function SplitBillClient() {
             {members.map((m) => (
               <span
                 key={m.id}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-black text-xs font-black ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200/70 text-xs font-black ${
                   m.isPayer ? 'bg-[#FACC15]' : 'bg-[#DCFCE7]'
                 }`}
               >
@@ -483,7 +483,7 @@ export function SplitBillClient() {
               type="checkbox"
               checked={!includeMeInSplit}
               onChange={(e) => setIncludeMeInSplit(!e.target.checked)}
-              className="w-4 h-4 accent-black"
+              className="w-4 h-4 accent-[#351C6A]"
             />
             Tôi chỉ trả hộ (Tôi 0 ₫)
           </label>
@@ -523,12 +523,12 @@ export function SplitBillClient() {
       </NeoFolderCard>
 
       {/* Tabs Chia theo món | Chia nhanh */}
-      <div className="grid grid-cols-2 gap-2 p-1 bg-[#F3F4F6] border-2 border-black rounded-2xl print:hidden">
+      <div className="grid grid-cols-2 gap-2 p-1 bg-[#F3F4F6] border border-slate-200/70 rounded-2xl print:hidden">
         <button
           type="button"
           onClick={() => setActiveTab('itemized')}
           className={`py-2.5 text-xs sm:text-sm font-black rounded-xl cursor-pointer ${
-            activeTab === 'itemized' ? 'bg-white border-2 border-black shadow-[2px_2px_0_#000]' : 'text-gray-600'
+            activeTab === 'itemized' ? 'bg-white border border-slate-200/70 shadow-sm' : 'text-gray-600'
           }`}
         >
           Chia theo món
@@ -537,7 +537,7 @@ export function SplitBillClient() {
           type="button"
           onClick={() => setActiveTab('quick')}
           className={`py-2.5 text-xs sm:text-sm font-black rounded-xl cursor-pointer ${
-            activeTab === 'quick' ? 'bg-white border-2 border-black shadow-[2px_2px_0_#000]' : 'text-gray-600'
+            activeTab === 'quick' ? 'bg-white border border-slate-200/70 shadow-sm' : 'text-gray-600'
           }`}
         >
           Chia nhanh
@@ -591,7 +591,7 @@ export function SplitBillClient() {
                 ) : (
                   <div className="space-y-2.5">
                     {items.map((item) => (
-                      <div key={item.id} className="neo-card-sm rounded-xl p-3 space-y-2 bg-[#FAF8F5]">
+                      <div key={item.id} className="neo-card-sm rounded-xl p-3 space-y-2 bg-[#F5F7FB]">
                         <div className="flex items-center justify-between gap-2">
                           <div>
                             <p className="font-black text-sm">
@@ -604,7 +604,7 @@ export function SplitBillClient() {
                           <button
                             type="button"
                             onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
-                            className="p-1 rounded-lg border border-black bg-[#FFE4E6] cursor-pointer"
+                            className="p-1 rounded-lg border border-slate-200/70 bg-[#FFE4E6] cursor-pointer"
                             aria-label="Xoá món"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -621,7 +621,7 @@ export function SplitBillClient() {
                                   <button
                                     type="button"
                                     onClick={() => toggleItemMember(item.id, m.id)}
-                                    className={`px-2 py-0.5 rounded-lg border border-black text-[11px] font-black cursor-pointer ${
+                                    className={`px-2 py-0.5 rounded-lg border border-slate-200/70 text-[11px] font-black cursor-pointer ${
                                       active ? 'bg-[#22C55E]' : 'bg-white'
                                     }`}
                                   >
@@ -691,7 +691,7 @@ export function SplitBillClient() {
                     {adjustments.map((a) => (
                       <div
                         key={a.id}
-                        className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#FAF8F5] border border-black text-xs font-bold"
+                        className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#F5F7FB] border border-slate-200/70 text-xs font-bold"
                       >
                         <span>
                           {a.name} ({a.type === 'fee' ? 'Phụ phí' : 'Giảm giá'})
@@ -764,7 +764,7 @@ export function SplitBillClient() {
 
         {/* Cột phải: Hóa đơn tổng kết + QR từng người */}
         <NeoFolderCard tabLabel="HÓA ĐƠN CHI TIẾT & VIETQR" tabColor="#22C55E">
-          <div className="flex items-center justify-between border-b-2 border-black pb-3 mb-3">
+          <div className="flex items-center justify-between border-b-2 border-slate-200/70 pb-3 mb-3">
             <div>
               <p className="font-black text-base flex items-center gap-1.5">
                 <ReceiptText className="w-4 h-4" />
@@ -781,7 +781,7 @@ export function SplitBillClient() {
                 type="checkbox"
                 checked={round1k}
                 onChange={(e) => setRound1k(e.target.checked)}
-                className="w-4 h-4 accent-black"
+                className="w-4 h-4 accent-[#351C6A]"
               />
               Làm tròn 1.000 ₫
             </label>
@@ -806,7 +806,7 @@ export function SplitBillClient() {
                 return (
                   <div
                     key={s.id}
-                    className="neo-card-sm rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FAF8F5]"
+                    className="neo-card-sm rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F5F7FB]"
                   >
                     <div className="min-w-0 space-y-1">
                       <p className="font-black text-base">{s.name}</p>
@@ -825,7 +825,7 @@ export function SplitBillClient() {
                       <img
                         src={qr}
                         alt={`QR ${s.name}`}
-                        className="w-28 h-28 border-2 border-black rounded-lg bg-white shrink-0"
+                        className="w-28 h-28 border border-slate-200/70 rounded-lg bg-white shrink-0"
                       />
                     ) : (
                       <div className="flex items-center gap-1 text-xs font-semibold text-gray-500">
@@ -840,12 +840,12 @@ export function SplitBillClient() {
           </div>
 
           {error && (
-            <div className="mt-3 p-3 rounded-xl bg-[#FFE4E6] border-2 border-black text-xs font-bold text-[#B91C1C]">
+            <div className="mt-3 p-3 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-xs font-bold text-[#B91C1C]">
               {error}
             </div>
           )}
           {message && (
-            <div className="mt-3 p-3 rounded-xl bg-[#DCFCE7] border-2 border-black text-xs font-bold text-[#15803D] flex items-center gap-1.5">
+            <div className="mt-3 p-3 rounded-xl bg-[#DCFCE7] border border-slate-200/70 text-xs font-bold text-[#15803D] flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" />
               {message}
             </div>
@@ -871,7 +871,7 @@ export function SplitBillClient() {
               <button
                 type="button"
                 onClick={() => setShowContactPicker(false)}
-                className="p-1.5 rounded-lg border-2 border-black bg-[#F3F4F6] cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200/70 bg-[#F3F4F6] cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />

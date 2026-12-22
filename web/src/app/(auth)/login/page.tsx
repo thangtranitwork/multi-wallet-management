@@ -2,9 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Wallet, ArrowRight, Loader2, Database, Cloud, ChevronDown } from 'lucide-react';
-import { USER_GEMINI_KEY_STORAGE } from '@/components/AiKeyBridge';
-import { saveUserCloudinaryConfig } from '@/lib/cloudinaryClient';
+import { Wallet, ArrowRight, Loader2, Database } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,11 +12,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
 
   const [mongoUri, setMongoUri] = useState('');
-  const [geminiKey, setGeminiKey] = useState('');
-  const [showCloudinary, setShowCloudinary] = useState(false);
-  const [cloudName, setCloudName] = useState('');
-  const [uploadPreset, setUploadPreset] = useState('');
-  const [cloudFolder, setCloudFolder] = useState('multi_wallet_receipts');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,19 +60,6 @@ export default function LoginPage() {
         return;
       }
 
-      if (geminiKey.trim()) {
-        window.localStorage.setItem(USER_GEMINI_KEY_STORAGE, geminiKey.trim());
-      }
-
-      if (cloudName.trim() && uploadPreset.trim()) {
-        saveUserCloudinaryConfig({
-          enabled: true,
-          cloudName: cloudName.trim(),
-          uploadPreset: uploadPreset.trim(),
-          folder: cloudFolder.trim() || 'multi_wallet_receipts',
-        });
-      }
-
       router.push('/dashboard');
       router.refresh();
     } catch {
@@ -90,31 +70,31 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#FAF8F5]">
-      <div className="w-full max-w-md neo-card rounded-2xl p-6 sm:p-8">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-xl bg-[#FACC15] border-2 border-black shadow-[3px_3px_0_#000] flex items-center justify-center">
-            <Wallet className="w-6 h-6 text-black" strokeWidth={2.5} />
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="w-full max-w-md neo-card rounded-[32px] p-6 sm:p-8">
+        <div className="flex items-center gap-3.5 mb-6">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#351C6A] to-[#6D28D9] shadow-[0_8px_20px_-4px_rgba(53,28,106,0.4)] flex items-center justify-center">
+            <Wallet className="w-6 h-6 text-white" strokeWidth={2.25} />
           </div>
           <div>
-            <h1 className="text-2xl font-black tracking-tight">Ví Của Tôi</h1>
-            <p className="text-xs font-semibold text-gray-600">
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#161822]">Ví Của Tôi</h1>
+            <p className="text-xs font-medium text-slate-500">
               Quản lý tài chính cá nhân
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 mb-6 p-1 bg-[#F3F4F6] border-2 border-black rounded-xl">
+        <div className="grid grid-cols-3 gap-1.5 mb-6 p-1.5 bg-[#F1F4F8] rounded-2xl">
           <button
             type="button"
             onClick={() => {
               setMode('login');
               setError(null);
             }}
-            className={`py-2 text-xs font-black rounded-lg transition cursor-pointer ${
+            className={`py-2 text-xs font-bold rounded-xl transition cursor-pointer ${
               mode === 'login'
-                ? 'bg-[#22C55E] border-2 border-black shadow-[2px_2px_0_#000]'
-                : 'text-gray-700 hover:bg-white/60'
+                ? 'bg-white text-[#351C6A] shadow-sm'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             Đăng nhập
@@ -125,10 +105,10 @@ export default function LoginPage() {
               setMode('register');
               setError(null);
             }}
-            className={`py-2 text-xs font-black rounded-lg transition cursor-pointer ${
+            className={`py-2 text-xs font-bold rounded-xl transition cursor-pointer ${
               mode === 'register'
-                ? 'bg-[#FACC15] border-2 border-black shadow-[2px_2px_0_#000]'
-                : 'text-gray-700 hover:bg-white/60'
+                ? 'bg-white text-[#351C6A] shadow-sm'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             Đăng ký
@@ -139,10 +119,10 @@ export default function LoginPage() {
               setMode('byok');
               setError(null);
             }}
-            className={`py-2 text-xs font-black rounded-lg transition cursor-pointer ${
+            className={`py-2 text-xs font-bold rounded-xl transition cursor-pointer ${
               mode === 'byok'
-                ? 'bg-[#38BDF8] border-2 border-black shadow-[2px_2px_0_#000]'
-                : 'text-gray-700 hover:bg-white/60'
+                ? 'bg-white text-[#351C6A] shadow-sm'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             Cá nhân
@@ -153,7 +133,7 @@ export default function LoginPage() {
           <form onSubmit={handleByokSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-bold mb-1">
-                Chuỗi kết nối cơ sở dữ liệu
+                Chuỗi kết nối cơ sở dữ liệu (MongoDB)
               </label>
               <input
                 type="password"
@@ -161,78 +141,15 @@ export default function LoginPage() {
                 value={mongoUri}
                 onChange={(e) => setMongoUri(e.target.value)}
                 placeholder="mongodb+srv://..."
-                className="w-full neo-input rounded-xl px-3 py-2.5 text-sm font-medium"
+                className="w-full neo-input rounded-2xl px-3.5 py-2.5 text-sm font-medium"
               />
-            </div>
-
-            <div>
-              <label className="block text-sm font-bold mb-1">
-                Gemini API Key
-              </label>
-              <input
-                type="password"
-                value={geminiKey}
-                onChange={(e) => setGeminiKey(e.target.value)}
-                placeholder="AIza..."
-                className="w-full neo-input rounded-xl px-3 py-2.5 text-sm font-medium"
-              />
-            </div>
-
-            <div className="rounded-xl border-2 border-black bg-[#F0F9FF] p-3 space-y-2.5">
-              <button
-                type="button"
-                onClick={() => setShowCloudinary((v) => !v)}
-                className="w-full flex items-center justify-between text-xs font-black cursor-pointer"
-              >
-                <span className="flex items-center gap-1.5">
-                  <Cloud className="w-4 h-4" />
-                  Cloudinary cá nhân (tuỳ chọn)
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform ${showCloudinary ? 'rotate-180' : ''}`}
-                />
-              </button>
-
-              {showCloudinary && (
-                <div className="space-y-2.5 pt-2 border-t border-black/15">
-                  <div>
-                    <label className="block text-xs font-bold mb-1">Cloud Name</label>
-                    <input
-                      type="text"
-                      value={cloudName}
-                      onChange={(e) => setCloudName(e.target.value)}
-                      placeholder="vd: dxyz123abc"
-                      className="w-full neo-input rounded-xl px-3 py-2 text-xs font-medium bg-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">
-                      Upload Preset (Unsigned)
-                    </label>
-                    <input
-                      type="text"
-                      value={uploadPreset}
-                      onChange={(e) => setUploadPreset(e.target.value)}
-                      placeholder="vd: multi_wallet_unsigned"
-                      className="w-full neo-input rounded-xl px-3 py-2 text-xs font-medium bg-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">Thư mục lưu trữ</label>
-                    <input
-                      type="text"
-                      value={cloudFolder}
-                      onChange={(e) => setCloudFolder(e.target.value)}
-                      placeholder="multi_wallet_receipts"
-                      className="w-full neo-input rounded-xl px-3 py-2 text-xs font-medium bg-white"
-                    />
-                  </div>
-                </div>
-              )}
+              <p className="text-xs font-medium text-slate-400 mt-2">
+                Gemini AI &amp; Cloudinary cá nhân có thể thiết lập sau trong mục Cài đặt.
+              </p>
             </div>
 
             {error && (
-              <div className="p-3 rounded-xl bg-[#FFE4E6] border-2 border-black text-sm font-bold text-[#B91C1C]">
+              <div className="p-3 rounded-2xl bg-[#FFE4EA] text-sm font-semibold text-[#BE123C]">
                 {error}
               </div>
             )}
@@ -240,7 +157,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full neo-btn bg-[#38BDF8] text-black font-black py-3 rounded-xl flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+              className="w-full neo-btn bg-gradient-to-r from-[#351C6A] to-[#6D28D9] text-white font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
             >
               {loading ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -294,7 +211,7 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div className="p-3 rounded-xl bg-[#FFE4E6] border-2 border-black text-sm font-bold text-[#B91C1C]">
+              <div className="p-3 rounded-2xl bg-[#FFE4EA] text-sm font-semibold text-[#BE123C]">
                 {error}
               </div>
             )}
@@ -302,7 +219,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full neo-btn bg-[#22C55E] text-black font-black py-3 rounded-xl flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+              className="w-full neo-btn bg-gradient-to-r from-[#351C6A] to-[#6D28D9] text-white font-bold py-3 rounded-full flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
             >
               {loading ? (
                 <Loader2 className="w-5 h-5 animate-spin" />

@@ -252,7 +252,7 @@ export function PlannedClient() {
               setError(null);
               setShowImportModal(true);
             }}
-            className="w-10 h-10 rounded-xl bg-white border-2 border-black shadow-[2px_2px_0_#000] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-xl bg-white border border-slate-200/70 shadow-sm flex items-center justify-center cursor-pointer"
             aria-label="Import sao kê AI"
           >
             <ScanLine className="w-5 h-5" />
@@ -295,7 +295,7 @@ export function PlannedClient() {
           Bảo lưu dự chi kỳ tới ({dayjs().format('MM/YYYY')} - {dayjs().add(1, 'month').format('MM/YYYY')})
         </p>
         <p className="text-3xl font-black mt-1">{formatVND(safeToSpend)}</p>
-        <div className="mt-3 bg-white border-2 border-black rounded-xl p-2.5 grid grid-cols-3 text-center text-xs">
+        <div className="mt-3 bg-white border border-slate-200/70 rounded-xl p-2.5 grid grid-cols-3 text-center text-xs">
           <div>
             <p className="font-semibold text-gray-500">Tài sản khả dụng</p>
             <p className="font-black mt-0.5">{formatVND(liquidAssets)}</p>
@@ -312,7 +312,7 @@ export function PlannedClient() {
       </NeoFolderCard>
 
       {/* Segmented Control */}
-      <div className="grid grid-cols-3 gap-1 p-1 bg-[#F3F4F6] border-2 border-black rounded-2xl">
+      <div className="grid grid-cols-3 gap-1 p-1 bg-[#F3F4F6] border border-slate-200/70 rounded-2xl">
         {[
           { id: 'pending', label: 'Chờ chi' },
           { id: 'completed', label: 'Đã chi' },
@@ -323,7 +323,7 @@ export function PlannedClient() {
             type="button"
             onClick={() => setStatusTab(t.id as 'pending' | 'completed' | 'all')}
             className={`py-2 text-xs sm:text-sm font-black rounded-xl cursor-pointer ${
-              statusTab === t.id ? 'bg-white border-2 border-black shadow-[2px_2px_0_#000]' : 'text-gray-600'
+              statusTab === t.id ? 'bg-white border border-slate-200/70 shadow-sm' : 'text-gray-600'
             }`}
           >
             {t.label}
@@ -367,13 +367,13 @@ export function PlannedClient() {
           <p className="text-xs font-black uppercase text-gray-500">TỔNG CẦN CHI</p>
           <p className="text-2xl font-black mt-0.5">{formatVND(visibleTotal)}</p>
         </div>
-        <span className="px-3 py-1 rounded-xl bg-[#F3F4F6] border-2 border-black text-xs font-black">
+        <span className="px-3 py-1 rounded-xl bg-[#F3F4F6] border border-slate-200/70 text-xs font-black">
           {visibleItems.length} khoản
         </span>
       </div>
 
       {error && !showModal && (
-        <div className="p-3 rounded-xl bg-[#FFE4E6] border-2 border-black text-sm font-bold text-[#B91C1C]">
+        <div className="p-3 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-sm font-bold text-[#B91C1C]">
           {error}
         </div>
       )}
@@ -396,19 +396,19 @@ export function PlannedClient() {
               <div key={item.id} className="neo-card rounded-2xl p-4 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-[#FACC15] border-2 border-black flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#FACC15] border border-slate-200/70 flex items-center justify-center shrink-0">
                       <Calendar className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
                       <p className="font-black text-base truncate">{item.title}</p>
                       <div className="flex flex-wrap gap-1.5 mt-1">
                         {wallet && (
-                          <span className="px-2 py-0.5 rounded-md bg-[#FEF9C3] border border-black text-[11px] font-black">
+                          <span className="px-2 py-0.5 rounded-md bg-[#FEF9C3] border border-slate-200/70 text-[11px] font-black">
                             {wallet.name}
                           </span>
                         )}
                         {item.installment_total && item.installment_total > 1 && (
-                          <span className="px-2 py-0.5 rounded-md bg-[#F3E8FF] border border-black text-[11px] font-black">
+                          <span className="px-2 py-0.5 rounded-md bg-[#F3E8FF] border border-slate-200/70 text-[11px] font-black">
                             Kỳ {item.installment_current}/{item.installment_total}
                           </span>
                         )}
@@ -419,16 +419,16 @@ export function PlannedClient() {
                 </div>
 
                 {item.note && (
-                  <div className="px-3 py-1.5 rounded-xl bg-[#FAF8F5] border border-black/20 text-xs font-medium text-gray-600">
+                  <div className="px-3 py-1.5 rounded-xl bg-[#F5F7FB] border border-slate-200/80 text-xs font-medium text-gray-600">
                     {item.note}
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-black/10">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
                   <div className="flex items-center gap-2 text-xs font-bold text-gray-600">
                     <span>Ngày dự chi: {dayjs(item.target_date).format('DD/MM/YYYY')}</span>
                     {item.status === 'pending' && (
-                      <span className="px-2 py-0.5 rounded-md bg-[#E0E7FF] border border-black text-[11px] font-black">
+                      <span className="px-2 py-0.5 rounded-md bg-[#E0E7FF] border border-slate-200/70 text-[11px] font-black">
                         {daysLeft >= 0 ? `Còn ${daysLeft} ngày` : `Quá ${Math.abs(daysLeft)} ngày`}
                       </span>
                     )}
@@ -447,7 +447,7 @@ export function PlannedClient() {
                     <button
                       type="button"
                       onClick={() => handleDelete(item.id)}
-                      className="p-1.5 rounded-xl border-2 border-black bg-[#FFE4E6] cursor-pointer"
+                      className="p-1.5 rounded-xl border border-slate-200/70 bg-[#FFE4E6] cursor-pointer"
                       aria-label="Xoá dự chi"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -468,7 +468,7 @@ export function PlannedClient() {
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="p-1.5 rounded-lg border-2 border-black bg-[#F3F4F6] cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200/70 bg-[#F3F4F6] cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
@@ -554,7 +554,7 @@ export function PlannedClient() {
                 className="w-full neo-input rounded-xl px-3 py-2 text-sm font-medium"
               />
               {error && (
-                <div className="p-2.5 rounded-xl bg-[#FFE4E6] border-2 border-black text-xs font-bold text-[#B91C1C]">
+                <div className="p-2.5 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-xs font-bold text-[#B91C1C]">
                   {error}
                 </div>
               )}
@@ -586,7 +586,7 @@ export function PlannedClient() {
               <button
                 type="button"
                 onClick={() => setShowImportModal(false)}
-                className="p-1.5 rounded-lg border-2 border-black bg-[#F3F4F6] cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200/70 bg-[#F3F4F6] cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
@@ -617,12 +617,12 @@ export function PlannedClient() {
                 />
               </div>
               {error && (
-                <div className="p-2.5 rounded-xl bg-[#FFE4E6] border-2 border-black text-xs font-bold text-[#B91C1C]">
+                <div className="p-2.5 rounded-xl bg-[#FFE4E6] border border-slate-200/70 text-xs font-bold text-[#B91C1C]">
                   {error}
                 </div>
               )}
               {importMessage && (
-                <div className="p-2.5 rounded-xl bg-[#DCFCE7] border-2 border-black text-xs font-bold text-[#15803D]">
+                <div className="p-2.5 rounded-xl bg-[#DCFCE7] border border-slate-200/70 text-xs font-bold text-[#15803D]">
                   {importMessage}
                 </div>
               )}
